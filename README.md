@@ -21,6 +21,8 @@ Use them with the [MagicPod MCP Server](https://support.magic-pod.com/hc/en-us/a
 | `magicpod-flaky-test-fix` | Finds tests that sometimes pass and sometimes fail in your run history, finds the cause, and suggests fixes. If you agree, it fixes them in a branch and checks they are stable |
 | `magicpod-health-score` | Checks your project's health score and suggests what to do, in order of priority, to reach green or stay green. For new projects, it also plans the first 3 months |
 | `magicpod-to-redmine` | Files the failed tests in a batch run as Redmine issues. If an open issue for the same test already exists, it adds a note instead of creating a new one. For Redmine setup and settings, see [docs/magicpod-to-redmine.md](docs/magicpod-to-redmine.md) (Japanese) |
+| `magicpod-batch-run-excel` | Gets the results of a batch run from the MagicPod MCP Server and puts them in one Excel file and PDF: a list of all test cases, and for each test case the steps as run, screenshots, and errors. It can also make a report every day for new batch runs (Mac only) |
+| `magicpod-pdf-to-excel` | Combines the test report PDFs of a batch run (one PDF per test case, exported from the MagicPod screen) into one Excel file and one PDF with a list of all test cases. Test report export is an Enterprise plan feature (Mac only, needs Python 3) |
 
 ### Requirements
 
@@ -123,6 +125,8 @@ MagicPod 公式の [Agent Skills](https://agentskills.io/) です。
 | `magicpod-flaky-test-fix` | 実行履歴から、成功したり失敗したりする不安定なテストを見つけ、原因と直し方を示します。了承すればブランチ上で直し、安定したかを確かめます |
 | `magicpod-health-score` | プロジェクトのヘルススコアを確認し、グリーンに上げる・保つための改善策を優先順位つきで提案します。導入したばかりなら、最初の3か月の進め方も設計します |
 | `magicpod-to-redmine` | 一括実行で失敗したテストを Redmine のチケットとして起票します。同じテストの未完了チケットがあれば、新しく作らずに注記として追記します。Redmine 側の準備や設定は [docs/magicpod-to-redmine.md](docs/magicpod-to-redmine.md) を参照してください |
+| `magicpod-batch-run-excel` | 一括実行の結果を MagicPod MCP Server から取得し、全テストケースの一覧と、テストケースごとの実行した手順・画面キャプチャ・エラーを、1つの Excel と PDF にまとめます。新しい一括実行を毎日レポートにすることもできます（Mac のみ） |
+| `magicpod-pdf-to-excel` | MagicPod の画面から出力した一括実行のテストレポート（テストケースごとの PDF）を、全テストケースの一覧付きの1つの Excel と PDF にまとめます。テストレポートの出力はエンタープライズプランの機能です（Mac のみ。Python 3 が必要） |
 
 ### 前提
 
