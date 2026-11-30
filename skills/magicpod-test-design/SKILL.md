@@ -1,6 +1,6 @@
 ---
 name: magicpod-test-design
-description: Extracts E2E test scenarios from a development specification, selects the high-priority ones based on risk and whether MagicPod can automate them, and creates test cases through the MagicPod MCP server. Afterward, it compiles a test case list, a shared step list, and a list of scenarios excluded from automation, and can also export them as a file such as Excel. Use when asked, for example, "create MagicPod tests from this specification," "I want to automate E2E tests based on this spec," or "help me decide which test cases to create first in MagicPod," or whenever the user wants to create or automate MagicPod E2E tests from a development specification. / 開発仕様書からE2Eテストのシナリオを抽出し、リスクとMagicPodでの実現可否を踏まえて重要度の高いシナリオを選び、MagicPod MCPサーバーでテストケースを作成するスキル。作成後は、テストケース一覧・共有ステップ一覧・自動化対象外一覧をまとめ、Excelなどのファイルとしても出力できる。「この仕様書からMagicPodのテストを作って」「仕様書をもとにE2Eテストを自動化したい」「MagicPodで最初に作るテストケースを決めたい」など、開発仕様書をもとにMagicPodのE2Eテストを作成・自動化したい依頼があった場合に使用する。
+description: Extracts E2E test scenarios from a development specification, selects the high-priority ones based on risk and whether MagicPod can automate them, creates them as test cases through the MagicPod MCP server, and runs them to check. Afterward, it compiles a test case list, a shared step list, and a list of scenarios excluded from automation, and can also export them as a file such as Excel. Use when asked, for example, "create MagicPod tests from this specification", "I want to automate E2E tests based on this spec", or "help me decide which test cases to create first in MagicPod". To set up a few basic tests without a specification, use magicpod-smoke instead. / 開発仕様書からE2Eテストのシナリオを抽出し、リスクとMagicPodでの実現可否を踏まえて重要度の高いシナリオを選び、MagicPod MCPサーバーでテストケースを作成して動作を確かめるスキル。作成後は、テストケース一覧・共有ステップ一覧・自動化対象外一覧をまとめ、Excelなどのファイルとしても出力できる。「この仕様書からMagicPodのテストを作って」「仕様書をもとにE2Eテストを自動化したい」「MagicPodで最初に作るテストケースを決めたい」などで使う。仕様書なしで最低限のテストを立ち上げたいときは magicpod-smoke を使う。
 license: MIT
 ---
 
@@ -59,6 +59,7 @@ MagicPod は、ブラウザ（Web）やモバイルアプリの画面を実際�
 - テストケース数が50件を超える場合：件数が多いが問題ないか確認する。件数が多いと、作成に時間がかかり、利用量も多く消費する。途中で止まる可能性もあることを伝える。
 - 100件を超える場合、または既存のテストケースと合わせて100件を超える場合：プランの上限を超える可能性があるため、契約しているプランの上限を確認するよう促す。既存のテストケース数は、MagicPod MCP で確認する。
 - 実際に作成する中で、作成できないテストケースが生じるなど、作成される内容が多少変わる可能性がある。
+- 作成したテストケースは、手順2-6で実行して動作を確かめる。件数が多いと実行に時間と利用量がかかるため、全件を確かめるか、主要なケースだけにするかを聞く。
 
 ユーザーの了承を得てから、作成に進む。
 
@@ -66,6 +67,12 @@ MagicPod は、ブラウザ（Web）やモバイルアプリの画面を実際�
 - 作成前に、既存の共有ステップを確認し、使えるものはそれを使う。
 - 作成できなかったテストケースは、理由を記録する（手順3の自動化対象外一覧に載せる）。
 - 途中で止まった場合は、MagicPodにすでにあるテストケースと作成予定の一覧を照合し、未作成のものから続ける。
+
+#### 2-6. 動作の確認
+- 作成したテストケースを、MagicPod MCP で実行用の端末（ブラウザ）を起動して部分実行し、最後まで通るかを確かめる。データパターンがあるケースは、1つのパターンで確かめる。
+- 失敗したら、実行結果（エラーの内容・画面）から原因を調べ、ロケーターや待ち方などを直して、もう一度実行する。
+- 3回直しても通らない場合は、それ以上直さず、テストケース一覧の備考に「動作未確認（理由）」と書いてユーザーに伝える（自動化対象外一覧には入れない）。
+- 仕様書と実際の画面の動きが違う場合は、テストケースを画面に合わせて変えず、違いをユーザーに伝えて確認する。
 
 ### 3. テスト一覧表の作成
 作成したテストの内容をもとに、次の3つの一覧表を作成する。列と記入ルールは `references/test-list-template.md` に従う（出力形式によらず共通）。
@@ -78,13 +85,14 @@ MagicPod は、ブラウザ（Web）やモバイルアプリの画面を実際�
 - テストケース一覧は、主要な列（テストケース番号、テストケース名、共有ステップ、選定理由）のみ表示する。共有ステップ一覧と自動化対象外一覧は、全列を表示する。
 - テストケース一覧の全項目（前提条件、操作手順、期待結果、データパターン、備考）は、ファイルで確認できると伝える。ユーザーがチャット上で詳細を見たい場合は、表ではなく、ケースごとに項目を縦に並べて表示する。
 
-表示後、これらをファイルとして出力するか、出力する場合はどの形式にするか（Excel、CSV、Markdown など）をユーザーに確認する。出力する場合は、チャットの内容に全項目を加えた形で、`references/test-list-template.md` の体裁に従って出力する。Excelの場合は、xlsx スキルを読み込んでから作成する。いずれの形式でも、完成後に present_files で提示する。
+表示後、これらをファイルとして出力するか、出力する場合はどの形式にするか（Excel、CSV、Markdown など）をユーザーに確認する。出力する場合は、チャットの内容に全項目を加えた形で、`references/test-list-template.md` の体裁に従って出力する。Excel のファイルを作るためのスキルや道具が使える場合は、それを使って作る。いずれの形式でも、完成後に保存先（ファイルの場所）を伝え、ファイルを開いて確認できるようにする。
 
 ## 品質チェック（出力前に確認）
 - [ ] 主要な機能が、いずれかのテストケースに含まれている
 - [ ] リスクが高い箇所が、いずれかのテストケースに含まれている（含めない場合は理由がある）
 - [ ] ケース同士が互いの結果に依存していない。後続に影響する操作は分けている
 - [ ] 共通の処理が共有ステップになっている
+- [ ] 作成したテストケースを実行して確かめた（確かめられなかったものは備考に理由がある）
 
 ## 注意事項
 - 仕様書が不足している場合は、ケースを推測で埋めず、不足点をユーザーに質問する。AIが推測してケースを作ることがあるため、事前に不明点を確認する。

@@ -12,7 +12,7 @@ SKILL.md の手順5・6を、Python の代わりにこのやり方で行う。�
 ## 手順
 5. **report.tsv を書く**：作業フォルダ W に `report.tsv` を書く（形は下）。手順1の一覧・手順2のログと steps・手順3の失敗・`shots.tsv` から作る。Python 版の `runs.json`・`logs/`・`cases/` は作らなくてよい
 6. **組み立てる**：
-   `bash <このフォルダ>/no-python/build_report.sh W/report.tsv --xlsx <保存先>/<プロジェクト名>_batch-run_<番号>_<ja|en>.xlsx --pdf <同じ名前>.pdf`
+   `bash <このフォルダ>/scripts/no-python/build_report.sh W/report.tsv --xlsx <保存先>/<プロジェクト名>_batch-run_<番号>_<ja|en>.xlsx --pdf <同じ名前>.pdf`
    - 実行パターン（ブラウザ・端末）が複数あるときは、パターンごとに report.tsv を作り、ファイル名にブラウザ・端末を入れる（SKILL.md の手順5と同じ）
    - Excel だけ／PDF だけのときは、片方だけ付ける。PDF だけのときは、エラーの全文が PDF に入る（Excel があるときは1行目だけ）
    - 最後に「4 test cases, 54 steps, 49 images」のように数が出る（images は画像を置いた行の数）。ステップ数が report.tsv の step の行数と合うか見る
@@ -102,7 +102,7 @@ SKILL.md の手順5・6を、Python の代わりにこのやり方で行う。�
   - 置く場所：その番号より小さい手順の、最後の行のあと（繰り返しなら最後の回のあと）。`disabled` の手順は無視する
   - 例：steps が 1 if_exists・2 click・3 statement_end・4 click、ログが [1]・[4] なら、1（条件分岐）→ 3（条件分岐終わり）→ 4 の順に書く
 - **表に無いコマンド**：ヘルプセンターの「コマンド一覧」（https://support.magic-pod.com/hc/ja/articles/4409927190425 。MagicPod MCP サーバーの `find_help_center_article`（article_id は文字列の "4409927190425"、locale は "ja"）で読める）の名前に当てはめる。見つからなければ、Python 版と同じ読める形（日本語 `コマンド <コマンド名>：<引数>`、英語はコマンド名を小文字の語に分けて `<words>: <引数>`。例 `fooBar([A], B, {…})` → `コマンド fooBar：A, B`／`foo bar: A, B`。引数は `{…}` を除く）で書き、ユーザーに伝える（推測で訳さない）
-- よく出てくる新しいコマンドは、この表と Python 版（from_mcp.py の `WORDS`）の両方に足す（2つの版で文言をそろえる）
+- よく出てくる新しいコマンドは、この表と Python 版（scripts/from_mcp.py の `WORDS`）の両方に足す（2つの版で文言をそろえる）
 
 ## 例
 テストケース 10 のテスト実行 55（キーは `10-55`）の場合。

@@ -1,6 +1,6 @@
 ---
 name: magicpod-test-speedup
-description: Analyzes, shortens, and optimizes MagicPod test run time. It analyzes test run results (execution logs), identifies slow steps and bottlenecks, and, while keeping each test's purpose and stability, proposes improvements in a table using the official names from MagicPod's command list. Changes are applied and verified through the MagicPod MCP server only after the user approves. Use when the user points out long run times or asks to analyze or improve them, for example, "shorten this test's run time," "why is this run so slow?", "which steps take time?", "check for unnecessary waits," or "optimize this test." / MagicPod のテスト実行時間の分析・短縮・最適化を行うスキル。テスト実行結果（実行ログ）を分析し、時間がかかっているステップや実行時間のボトルネックを特定する。テストの目的や安定性を維持しながら、MagicPod のコマンド一覧に記載された正式名称を用いて改善案を表形式で提示し、修正を行う場合はユーザーの承認を得たうえで MagicPod MCP サーバーを通じて変更を適用・検証する。「テスト／一括実行の実行時間を短縮したい」「実行時間が長い原因を分析して」「時間がかかっているステップは？」「このテストが遅い」「無駄な待機処理がないか確認して」「テストを最適化して」など、テスト実行結果やテストケースに対して、実行時間の長さを指摘する発言や、実行時間の分析・原因特定・改善を求める依頼があった場合に使用する。
+description: Analyzes and shortens MagicPod test run time. It reads test run logs, finds slow steps and bottlenecks, and, while keeping each test's purpose and stability, proposes improvements in a table using the official names from the MagicPod command list. Changes are applied and verified through the MagicPod MCP server only after the user approves. Use when the user points out long run times or asks to analyze or improve them, for example, "shorten this test's run time", "why is this run so slow?", "which steps take time?", "check for unnecessary waits", or "optimize this test". To find tests that sometimes pass and sometimes fail, use magicpod-flaky-test-fix instead. / MagicPod のテスト実行時間の分析・短縮を行うスキル。テスト実行結果（実行ログ）から、時間がかかっているステップやボトルネックを特定し、テストの目的や安定性を保ちながら、MagicPod のコマンド一覧の正式名称で改善案を表にまとめる。修正はユーザーの承認を得てから MagicPod MCP サーバーで適用し、効果を確かめる。「テスト／一括実行の実行時間を短縮したい」「実行時間が長い原因を分析して」「時間がかかっているステップは？」「無駄な待機処理がないか確認して」「テストを最適化して」などで使う。成功したり失敗したりする不安定なテストを探すときは magicpod-flaky-test-fix を使う。
 license: MIT
 ---
 
@@ -93,13 +93,14 @@ MagicPod のテスト実行ログを読み、時間がかかっているステ�
 
 ### 文体
 
-ユーザー自身の記入例にならい、丁寧でやわらかい言い切りにする。
+テストを作った人が読んで、そのまま修正の作業に使える、丁寧でやわらかい言い切りにする。断定しすぎず、根拠を添える。
 
-- 「〜削除しても動作上支障はないかと思います。」
-- 「〜時間短縮ができると思います。」
-- 意図が読み切れない変更には「（入れている意図を汲み取れていなかったらすみません...。）」
+- 「〜削除しても動作上の支障はないと考えられます。」
+- 「〜に変えると、約◯秒短くなる見込みです。」
+- 入れた意図が読み取れないステップには「（意図があって入れている場合は、そのままにしてください。）」と添える
 - 前の行と同じ理由なら「同上（約◯秒）」
-- 別のテストケースで同じ提案をするときは、備考の先頭に「(#115と同様) 」とつけて要点を書く
+- 別のテストケースで同じ提案をするときは、備考の先頭に「(#<テストケース番号>と同様) 」とつけて要点を書く
+- ユーザーが自分の書いた備考の例を示した場合は、その書き方に合わせる
 
 ### 並びと表の前後
 

@@ -8,6 +8,9 @@ build(meta, cases, out, lang) に渡す形:
             "steps": [{"num", "text", "image"（bytes かファイルパス、無ければ None）,
                        "comment", "shared", "failed", "error"}]}]
   status は ok / failed / aborted / unresolved / running のどれか（unresolved は MagicPod の画面の「要確認」。画像差分などで人の確認を待っている結果）
+
+このファイルは magicpod-batch-run-excel と magicpod-pdf-to-excel の両方の scripts/ に同じ中身で入っている。
+直すときは両方を同じように直す（scripts/check-shared-scripts.sh が違いを見つける）。
 """
 import io
 import re
