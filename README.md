@@ -50,7 +50,6 @@ References:
 
 1. Go to **Customize > Plugins**, choose to add a marketplace, and enter `Magic-Pod/skills`
 2. Install the "MagicPod Skills" plugin
-3. If you have not connected the MagicPod MCP Server yet, search for "MagicPod" in **Customize > Connectors** and connect it (on Team / Enterprise plans, an organization owner needs to add the connector first)
 
 Skills require a paid Claude plan.
 
@@ -157,7 +156,6 @@ This repository does not accept issues. For questions or requests, please use th
 
 1. **カスタマイズ > プラグイン** から追加を選び、マーケットプレイスとして `Magic-Pod/skills` を追加します
 2. 表示された「MagicPod Skills」プラグインをインストールします
-3. MagicPod MCP Server をまだ接続していない場合は、**カスタマイズ > コネクタ** で「MagicPod」を検索して接続します（Team / Enterprise プランでは、先に組織のオーナーがコネクタを追加する必要があります）
 
 スキルの利用には Claude の有料プランが必要です。
 
