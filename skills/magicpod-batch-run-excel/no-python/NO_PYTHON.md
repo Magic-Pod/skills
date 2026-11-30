@@ -101,7 +101,7 @@ SKILL.md の手順5・6を、Python の代わりにこのやり方で行う。�
   - 対応する開始の行を探すとき、`just_under_else_parts` が付いた `if…`（「または、〜の場合」の行）は開始の行として数えない
   - 置く場所：その番号より小さい手順の、最後の行のあと（繰り返しなら最後の回のあと）。`disabled` の手順は無視する
   - 例：steps が 1 if_exists・2 click・3 statement_end・4 click、ログが [1]・[4] なら、1（条件分岐）→ 3（条件分岐終わり）→ 4 の順に書く
-- **表に無いコマンド**：ヘルプセンターの「コマンド一覧」（https://support.magic-pod.com/hc/ja/articles/4409927190425 。`read-magicpod-article` で読める）の名前に当てはめる。見つからなければ、Python 版と同じ読める形（日本語 `コマンド <コマンド名>：<引数>`、英語はコマンド名を小文字の語に分けて `<words>: <引数>`。例 `fooBar([A], B, {…})` → `コマンド fooBar：A, B`／`foo bar: A, B`。引数は `{…}` を除く）で書き、ユーザーに伝える（推測で訳さない）
+- **表に無いコマンド**：ヘルプセンターの「コマンド一覧」（https://support.magic-pod.com/hc/ja/articles/4409927190425 。MagicPod MCP サーバーの `find_help_center_article`（article_id は文字列の "4409927190425"、locale は "ja"）で読める）の名前に当てはめる。見つからなければ、Python 版と同じ読める形（日本語 `コマンド <コマンド名>：<引数>`、英語はコマンド名を小文字の語に分けて `<words>: <引数>`。例 `fooBar([A], B, {…})` → `コマンド fooBar：A, B`／`foo bar: A, B`。引数は `{…}` を除く）で書き、ユーザーに伝える（推測で訳さない）
 - よく出てくる新しいコマンドは、この表と Python 版（from_mcp.py の `WORDS`）の両方に足す（2つの版で文言をそろえる）
 
 ## 例
