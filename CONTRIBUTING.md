@@ -36,6 +36,12 @@ The README and description rules are checked automatically (`scripts/check-docs.
 2. Add the skill to the skills table in both the English and Japanese sections of README
 3. Bump `version` in `.claude-plugin/plugin.json`
 
+Put scripts in `skills/<skill-name>/scripts/` and longer reference material in `skills/<skill-name>/references/`, so that SKILL.md stays short.
+
+## Shared scripts
+
+Each skill is installed on its own, so a script used by more than one skill is copied into each skill. These copies must stay the same. When you change one, change the others in the same way. The list of copies is in `scripts/check-shared-scripts.sh`; add new ones there.
+
 ## How to make a change
 
 1. Create a branch and make your change
@@ -52,12 +58,13 @@ These checks run when a pull request is opened and when `main` is updated:
 3. Discoverability (skills can still be found and installed after folders are moved)
 4. Naming rules (`scripts/check-naming.sh`; see "Naming rules" above)
 5. README and description (`scripts/check-docs.py`; every skill is in both README tables, and each description is written as "English / Japanese", within 1,024 characters, without ` #` or `: `)
-6. Version (`scripts/check-version.sh`; if `skills/` or `.claude-plugin/` changed, `version` in plugin.json must be higher than on `main`. Without this, users who already installed the plugin do not get the update)
-7. Internal information (`scripts/check-internal-info.sh`; also checks the pull request title and description)
+6. Shared scripts (`scripts/check-shared-scripts.sh`; copies of the same script in different skills are identical)
+7. Version (`scripts/check-version.sh`; if `skills/` or `.claude-plugin/` changed, `version` in plugin.json must be higher than on `main`. Without this, users who already installed the plugin do not get the update)
+8. Internal information (`scripts/check-internal-info.sh`; also checks the pull request title and description)
 
-Check 7 only looks for fixed patterns. It cannot find company names or customer stories, so please also review your change yourself before opening a pull request.
+Check 8 only looks for fixed patterns. It cannot find company names or customer stories, so please also review your change yourself before opening a pull request.
 
 ## Release
 
-1. Bump `version` in `.claude-plugin/plugin.json` (use `x.y.z`; check 6 fails if you forget)
+1. Bump `version` in `.claude-plugin/plugin.json` (use `x.y.z`; check 7 fails if you forget)
 2. After merging into `main`, create a GitHub Release
