@@ -14,13 +14,17 @@ Use them with the [MagicPod MCP Server](https://support.magic-pod.com/hc/en-us/a
 | Skill | What it does |
 |---|---|
 | `magicpod-smoke` | Designs smoke tests for the core features of your app through a short conversation, creates them as test cases in MagicPod, and checks that they run |
+| `magicpod-test-design` | Picks the important E2E scenarios from a development spec, based on risk and what MagicPod can automate, and creates them as test cases in MagicPod. Then it lists the test cases, shared steps, and scenarios left out of automation, and can save the lists as a file such as Excel |
 | `magicpod-playwright-migration` | Converts your Playwright tests into MagicPod browser test cases. It first shows a conversion plan and asks about anything that cannot be converted as is, then creates the test cases and checks that they run |
 | `magicpod-test-review` | Reviews your test cases against 10 criteria (purpose, stability, readability, and maintainability) and writes a report. If you want, it fixes the findings in a new branch |
 | `magicpod-test-organization` | Suggests how to clean up test case names, folders, and labels, and how to turn duplicated steps into shared steps. This makes tests easier to find and run |
 | `magicpod-failure-investigation` | Finds out why tests failed in a batch run and sorts each failure into app bug, spec change, Flaky, or environment, with evidence. |
 | `magicpod-flaky-test-fix` | Finds tests that sometimes pass and sometimes fail in your run history, finds the cause, and suggests fixes. If you agree, it fixes them in a branch and checks they are stable |
+| `magicpod-test-speedup` | Reads the run logs to find the steps that take the most time, and suggests changes in a table, using the command names from the MagicPod command list. If you agree, it applies the changes and checks how much time they save |
 | `magicpod-health-score` | Checks your project's health score and suggests what to do, in order of priority, to reach green or stay green. For new projects, it also plans the first 3 months |
 | `magicpod-to-redmine` | Files the failed tests in a batch run as Redmine issues. If an open issue for the same test already exists, it adds a note instead of creating a new one. For Redmine setup and settings, see [docs/magicpod-to-redmine.md](docs/magicpod-to-redmine.md) (Japanese) |
+| `magicpod-batch-run-excel` | Gets the results of a batch run from the MagicPod MCP Server and puts them in one Excel file and PDF: a list of all test cases, and for each test case the steps as run, screenshots, and errors. It can also make a report every day for new batch runs (Mac only) |
+| `magicpod-pdf-to-excel` | Combines the test report PDFs of a batch run (one PDF per test case, exported from the MagicPod screen) into one Excel file and one PDF with a list of all test cases. Test report export is an Enterprise plan feature (Mac only, needs Python 3) |
 
 ### Requirements
 
@@ -116,13 +120,17 @@ MagicPod 公式の [Agent Skills](https://agentskills.io/) です。
 | スキル | できること |
 |---|---|
 | `magicpod-smoke` | アプリの核心機能を確かめるスモークテストを対話的に設計し、MagicPod にテストケースとして作成して動作確認します |
+| `magicpod-test-design` | 開発仕様書から E2E テストのシナリオを抽出し、リスクと MagicPod で自動化できるかを踏まえて重要なものを選び、MagicPod にテストケースとして作成します。作成後は、テストケース・共有ステップ・自動化対象外の一覧をまとめ、Excel などのファイルにも出力できます |
 | `magicpod-playwright-migration` | Playwright のテストを MagicPod のブラウザテストケースに変換します。先に変換計画を示し、そのままでは変換できない点を確認してから作成し、動作を確かめます |
 | `magicpod-test-review` | テストケースを10の観点（目的・安定性・可読性・メンテナンス性）でレビューし、レポートにまとめます。希望すれば、指摘の修正を新しいブランチ上で行います |
 | `magicpod-test-organization` | テストケース名・フォルダ・ラベルの整理や、重複したステップの共有ステップ化を提案します。テストを探しやすく、実行しやすくなります |
 | `magicpod-failure-investigation` | 一括実行で失敗したテストの原因を調べ、アプリの不具合・仕様変更・Flaky・環境などに根拠つきで分類します |
 | `magicpod-flaky-test-fix` | 実行履歴から、成功したり失敗したりする不安定なテストを見つけ、原因と直し方を示します。了承すればブランチ上で直し、安定したかを確かめます |
+| `magicpod-test-speedup` | 実行ログから時間がかかっているステップと原因を見つけ、MagicPod のコマンド一覧の名前で改善案を表にまとめます。了承すれば修正を適用し、どれだけ短くなったかを確かめます |
 | `magicpod-health-score` | プロジェクトのヘルススコアを確認し、グリーンに上げる・保つための改善策を優先順位つきで提案します。導入したばかりなら、最初の3か月の進め方も設計します |
 | `magicpod-to-redmine` | 一括実行で失敗したテストを Redmine のチケットとして起票します。同じテストの未完了チケットがあれば、新しく作らずに注記として追記します。Redmine 側の準備や設定は [docs/magicpod-to-redmine.md](docs/magicpod-to-redmine.md) を参照してください |
+| `magicpod-batch-run-excel` | 一括実行の結果を MagicPod MCP Server から取得し、全テストケースの一覧と、テストケースごとの実行した手順・画面キャプチャ・エラーを、1つの Excel と PDF にまとめます。新しい一括実行を毎日レポートにすることもできます（Mac のみ） |
+| `magicpod-pdf-to-excel` | MagicPod の画面から出力した一括実行のテストレポート（テストケースごとの PDF）を、全テストケースの一覧付きの1つの Excel と PDF にまとめます。テストレポートの出力はエンタープライズプランの機能です（Mac のみ。Python 3 が必要） |
 
 ### 前提
 
