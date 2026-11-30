@@ -6,8 +6,9 @@
 
 ## English
 
-Official [Agent Skills](https://agentskills.io/) for MagicPod.
-Use them with the [MagicPod MCP Server](https://support.magic-pod.com/hc/en-us/articles/46186888063769) to create MagicPod tests from AI agents such as Claude Code.
+This repository provides official [Agent Skills](https://agentskills.io/) for MagicPod.
+Please use them with the [MagicPod MCP Server](https://support.magic-pod.com/hc/en-us/articles/46186888063769).
+The skills describe how to create, review, and maintain tests in MagicPod. AI agents such as Claude Code follow these steps as they work, so you can automate your tests more efficiently and with fewer back-and-forth messages than with the MCP Server alone.
 
 ### Skills
 
@@ -112,8 +113,9 @@ This repository does not accept issues. For questions or requests, please use th
 
 ## 日本語
 
-MagicPod 公式の [Agent Skills](https://agentskills.io/) です。
-[MagicPod MCP Server](https://support.magic-pod.com/hc/ja/articles/46186888063769) と組み合わせて、Claude Code などの AI エージェントから MagicPod のテスト作成を進められます。
+本リポジトリでは、MagicPod 公式の [Agent Skills](https://agentskills.io/) を提供しています。
+[MagicPod MCP Server](https://support.magic-pod.com/hc/ja/articles/46186888063769) と組み合わせてご利用ください。
+スキルには、MagicPod でのテストの作成や見直し、日々の運用の進め方がまとめられています。Claude Code などの AI エージェントがこの進め方に沿って作業するため、MCP Server だけを使う場合よりも、少ないやり取りで効率よくテスト自動化を進めていただけます。
 
 ### 含まれるスキル
 
