@@ -25,6 +25,8 @@
     "redmine",
     "excel",
     "pdf",
-    "report"
+    "report",
+    "test-design",
+    "performance"
   ]
 }
