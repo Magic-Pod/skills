@@ -6,8 +6,9 @@
 
 ## English
 
-Official [Agent Skills](https://agentskills.io/) for MagicPod.
-Use them with the [MagicPod MCP Server](https://support.magic-pod.com/hc/en-us/articles/46186888063769) to create MagicPod tests from AI agents such as Claude Code.
+This repository provides official [Agent Skills](https://agentskills.io/) for MagicPod.
+Please use them with the [MagicPod MCP Server](https://support.magic-pod.com/hc/en-us/articles/46186888063769).
+The skills describe how to create, review, and maintain tests in MagicPod. AI agents such as Claude Code follow these steps as they work, so you can automate your tests more efficiently and with fewer back-and-forth messages than with the MCP Server alone.
 
 ### Skills
 
