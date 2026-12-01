@@ -1,0 +1,117 @@
+<!doctype html>
+<!-- MagicPod から取ってきたデータを、記録の形（mp_store.js）に直す。画像は作らない。
+     使い方: bash run.sh ingest.html "store=<記録の保存先>&org=<組織名>&project=<プロジェクト名>&work=<作業フォルダ>&until=<今日の日付>[&initial_from=<日付>]" <出力フォルダ> ingest
+     → 出力フォルダに、記録に足すファイル（days/<日付>.json・cases.json・analysis.json・state.json）と result.json ができる。
+       それを記録のプロジェクトのフォルダに上書きコピーする（cp -R <出力フォルダ>/files/. <記録の保存先>/<組織名>/<プロジェクト名>/）
+     作業フォルダに置くもの（ないものは飛ばす）: batch_runs.tsv・test_runs.tsv・cases.txt・analysis.json
+     ヘルススコアは、作業フォルダではなく記録の health/ に直接書く -->
+<html lang="ja"><head><meta charset="utf-8"><title>ingest</title></head>
+<body>
+<script src="mp_store.js"></script>
+<script>
+function readTsv(path) {
+  const t = MP.readText(path);
+  if (t === null) return [];
+  return t.split("\n").map((l) => l.replace(/\r$/, "")).filter((l) => l && !l.startsWith("#")).map((l) => l.split("\t"));
+}
+function readCases(path) {
+  let raw = MP.readText(path);
+  if (raw === null) return null;
+  try { const j = JSON.parse(raw); if (j && typeof j.result === "string") raw = j.result; } catch (e) { /* そのまま */ }
+  const out = [];
+  for (let line of raw.split("\n")) {
+    line = line.trim();
+    if (!(line.startsWith("{") && line.endsWith("}"))) continue;
+    let c; try { c = JSON.parse(line); } catch (e) { continue; }
+    if (c.type === "test_case") out.push({ number: c.number ?? null, name: c.name ?? null, created_at: c.created_at ?? null, updated_at: c.updated_at ?? null, location: c.location ?? null });
+  }
+  return out;
+}
+const isDigit = (s) => /^\d+$/.test(s || "");
+function jstNowIso() {
+  const p = (n) => String(n).padStart(2, "0"), j = new Date(Date.now() + 9 * 3600000);
+  return `${j.getUTCFullYear()}-${p(j.getUTCMonth() + 1)}-${p(j.getUTCDate())}T${p(j.getUTCHours())}:${p(j.getUTCMinutes())}:${p(j.getUTCSeconds())}+09:00`;
+}
+try {
+  const q = MP.params();
+  for (const k of ["store", "org", "project", "work"]) if (!q[k]) throw new Error(`設定 ${k} がありません`);
+  const pdir = MP.pdirOf(q.store.replace(/\/$/, ""), q.org, q.project);
+  const work = MP.encPath(q.work.replace(/\/$/, ""));
+  const nowIso = jstNowIso();
+
+  // 1. 一括実行とテスト結果を日ごとのファイルへ
+  // 同じテスト実行（一括実行・テストケース・テストの実行番号が同じ）が2回書かれていたら（取り直し・前回の作業フォルダの残りなど）、
+  // 1回として数える（後に書かれたほうを使う）。2回数えると、実行回数と成功率がずれる
+  const tests = new Map(), seen = new Map();
+  let nDup = 0;
+  for (const r of readTsv(`${work}/test_runs.tsv`)) {
+    if (r.length >= 4 && isDigit(r[0]) && isDigit(r[1])) {
+      const st = { 2: "succeeded", 3: "failed" }[r[3]] || r[3];
+      const key = `${r[0]}-${r[1]}-${r[2]}`;
+      if (seen.has(key)) { seen.get(key)[2] = st; nDup++; continue; }
+      const row = [+r[1], isDigit(r[2]) ? +r[2] : null, st];
+      seen.set(key, row);
+      if (!tests.has(+r[0])) tests.set(+r[0], []);
+      tests.get(+r[0]).push(row);
+    }
+  }
+  const byDay = {};
+  let newestDone = null, oldestOpen = null, nBatch = 0;
+  const nums = new Set(), noTests = new Set();
+  for (const r of readTsv(`${work}/batch_runs.tsv`)) {
+    if (r.length < 4 || !isDigit(r[0])) continue;
+    const num = +r[0], start = r[1], method = r[2], status = r[3];
+    nums.add(num);
+    if (isNaN(Date.parse(start))) throw new Error(`開始日時が読めません（batch_runs.tsv）: ${start}`);
+    const d = MP.jstDate(start);
+    (byDay[d] = byDay[d] || {})[String(num)] = { start, method, status, tests: tests.get(num) || [] };
+    if (!tests.has(num) && !MP.UNFINISHED.has(status)) noTests.add(num); // 終わったのに、テスト結果を1件も取っていない
+    if (MP.UNFINISHED.has(status)) oldestOpen = oldestOpen === null ? num : Math.min(oldestOpen, num);
+    else newestDone = newestDone === null ? num : Math.max(newestDone, num);
+  }
+  const days = Object.keys(byDay).sort();
+  for (const d of days) {
+    const day = MP.loadJson(`${pdir}/days/${d}.json`, { date: d, batch_runs: {} });
+    Object.assign(day.batch_runs, byDay[d]);
+    nBatch += Object.keys(byDay[d]).length;
+    MP.emit(`files/days/${d}`, day);
+  }
+
+  // 2. テストケース一覧・AI 失敗分析
+  const cases = readCases(`${work}/cases.txt`);
+  if (cases !== null) MP.emit("files/cases", { cases, snapshot_at: nowIso });
+  const newAnalysis = MP.loadJson(`${work}/analysis.json`, {});
+  if (Object.keys(newAnalysis).length) MP.emit("files/analysis", { ...MP.loadJson(`${pdir}/analysis.json`, {}), ...newAnalysis });
+
+  // 3. 次に取り始める位置。終わっていない一括実行があれば、その手前から取り直す
+  const state = MP.loadJson(`${pdir}/state.json`, {});
+  const prevLast = state.last_complete_batch_run ?? null;
+  let last = prevLast;
+  if (newestDone !== null) last = Math.max(last || 0, newestDone);
+  if (oldestOpen !== null) last = last !== null ? Math.min(last, oldestOpen - 1) : oldestOpen - 1;
+  // 番号の抜けを確かめる。一括実行の番号はプロジェクトごとの通し番号なので、前回の続き〜今回の最新の間に
+  // batch_runs.tsv に無い番号があれば、取りこぼし（ページのたどり忘れなど）。その手前で止め、次回に取り直す。
+  // MagicPod で消された一括実行など、本当に無い番号は known_gaps=12,13 で渡す
+  const known = new Set((q.known_gaps || "").split(",").filter(isDigit).map(Number));
+  const from = prevLast !== null ? prevLast + 1 : (nums.size ? Math.min(...nums) : null);
+  // 一括実行は batch_runs.tsv にあるのに、テスト結果が test_runs.tsv に1件も無い番号も、取りこぼしとして同じに扱う
+  // （テスト結果が本当に無い一括実行なら、確かめてから known_gaps で渡す）
+  const missing = [], withoutTests = [];
+  if (from !== null && last !== null) for (let n = from; n <= last; n++) {
+    if (known.has(n)) continue;
+    if (!nums.has(n)) missing.push(n);
+    else if (noTests.has(n)) withoutTests.push(n);
+  }
+  const gaps = [...missing, ...withoutTests].sort((a, b) => a - b);
+  if (gaps.length) last = gaps[0] - 1;
+  state.collected_until = q.until || nowIso.slice(0, 10);
+  if (q.initial_from && !state.initial_from) state.initial_from = q.initial_from;
+  Object.assign(state, { last_complete_batch_run: last, updated_at: nowIso });
+  MP.emit("files/state", state);
+  MP.emit("result", { project: q.project, days, batch_runs: nBatch, test_runs: [...tests.values()].reduce((s, v) => s + v.length, 0),
+    duplicates_removed: nDup, missing_batch_runs: missing, batch_runs_without_test_runs: withoutTests,
+    cases: cases === null ? null : cases.length, last_complete_batch_run: last });
+  document.title = "h=100";
+} catch (e) { MP.fail("取り込みができませんでした：" + e.message); }
+</script>
+</body></html>

@@ -1,0 +1,2 @@
+# シェルのファイルの改行を LF のままにする（Git の設定で CRLF に変わると、Mac の bash で動かなくなるため）
+*.sh text eol=lf

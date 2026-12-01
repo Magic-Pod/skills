@@ -1,0 +1,292 @@
+<!doctype html>
+<!-- MagicPod 週次テストレポートのダッシュボード（HTML 1ファイル版。claude.ai のダッシュボードを使わない環境向け）
+     weekly_build.js が下の DATA にデータを入れて、作業フォルダに dashboard.html として書き出す。外のファイル・インターネットは使わない
+     このファイルは、持っている人ならだれでも開ける（見る人の確認はない）。テストケース名を入れるかは設定 data（full／numbers）で決める -->
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MagicPod 週次テストレポート</title>
+<style>
+  /* 色・文字・余白は claude.ai 版のダッシュボード（MagicPod Design Guideline に合わせたもの）と同じ */
+  :root {
+    --brand: #3EA85B; --brand-dark: #2E8445; --brand-light: #EFFBF7; --on-brand: #FFFFFF;
+    --fg: #333333; --fg-muted: #666666; --bg: #FAFAFA; --panel: #FFFFFF; --line: #DDDDDD;
+    --ok: #2E8445; --bad: #BF2B39; --bad-fill: #E74C3C; --warn: #EF7300; --review: #B35600; --review-fill: #F5A623;
+    --grid: #EEEEEE; --axis: #CDCDCD; --link: #2490D9;
+    /* ヘルススコアの内訳の色（項目ごと）。claude.ai 版と同じ色 */
+    --series-1: #338CED; --series-2: #E76624; --series-3: #2AA888; --series-4: #D28E03; --series-5: #E24D8B; --series-6: #2CAC23; --series-7: #9887EF;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --brand: #5BB574; --brand-dark: #95CFA5; --brand-light: #2B3A30; --on-brand: #121212;
+      --fg: #E1E1E1; --fg-muted: #A0A0A0; --bg: #121212; --panel: #1E1E1E; --line: #333333;
+      --ok: #95CFA5; --bad: #EB6759; --bad-fill: #EB6759; --warn: #F18826; --review: #F2B55A; --review-fill: #D9A43A;
+      --grid: #2A2A2A; --axis: #4A4A4A; --link: #45A1DF;
+      --series-1: #5BB574; --series-2: #45A1DF; --series-3: #D9A43A; --series-4: #9A78DB; --series-5: #DF7592; --series-6: #4DB8AC; --series-7: #8E8E8E;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --brand: #5BB574; --brand-dark: #95CFA5; --brand-light: #2B3A30; --on-brand: #121212;
+    --fg: #E1E1E1; --fg-muted: #A0A0A0; --bg: #121212; --panel: #1E1E1E; --line: #333333;
+    --ok: #95CFA5; --bad: #EB6759; --bad-fill: #EB6759; --warn: #F18826; --review: #F2B55A; --review-fill: #D9A43A;
+    --grid: #2A2A2A; --axis: #4A4A4A; --link: #45A1DF;
+    --series-1: #5BB574; --series-2: #45A1DF; --series-3: #D9A43A; --series-4: #9A78DB; --series-5: #DF7592; --series-6: #4DB8AC; --series-7: #8E8E8E;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Meiryo", "Noto Sans JP", sans-serif;
+    font-size: 14px; line-height: 1.6; -webkit-font-smoothing: antialiased; }
+  .page { max-width: 1200px; margin: 0 auto; padding: 24px 16px 32px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; }
+  footer a { word-break: break-all; }
+  #weekbody { grid-template-columns: minmax(0, 1fr); }
+  header { border-bottom: 3px solid var(--brand); padding-bottom: 16px; display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-end; justify-content: space-between; }
+  .eyebrow { font-weight: 700; color: var(--brand-dark); letter-spacing: .04em; }
+  h1 { margin: 0; font-size: 28px; line-height: 1.3; }
+  h2 { margin: 0 0 12px; font-size: 16px; }
+  .theme { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; color: var(--fg-muted); }
+  .theme span.btns { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+  .theme button { font: inherit; font-size: 12px; padding: 4px 10px; background: var(--panel); color: var(--fg); border: 0; border-left: 1px solid var(--line); cursor: pointer; }
+  .theme button:first-child { border-left: 0; }
+  .theme button[aria-pressed="true"] { background: var(--brand); color: var(--on-brand); font-weight: 700; }
+  .pick { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; color: var(--fg-muted); }
+  .pick select { font: inherit; padding: 4px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--fg); }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 20px; min-width: 0; }
+  .result { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 4fr); gap: 16px; }
+  .herorow { display: grid; grid-template-columns: minmax(0, 1fr) 140px; gap: 16px; align-items: center; }
+  .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .big { font-size: 40px; font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; }
+  .huge { font-size: 64px; }
+  .unit { font-size: 16px; font-weight: 400; color: var(--fg-muted); margin-left: 4px; }
+  .cmp { font-size: 13px; font-weight: 700; color: var(--fg-muted); }
+  .cmp.up { color: var(--ok); } .cmp.down { color: var(--bad); }
+  .counts { display: flex; gap: 24px; margin-top: 12px; color: var(--fg-muted); font-size: 13px; }
+  .counts b { display: block; font-size: 22px; color: var(--fg); font-variant-numeric: tabular-nums; }
+  .counts b.ng { color: var(--bad); }
+  .counts b.rv { color: var(--review); }
+  .sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; }
+  .sw.ok { background: var(--brand); } .sw.ng { background: var(--bad-fill); } .sw.rv { background: var(--review-fill); }
+  .tiles .wide { grid-column: 1 / -1; }
+  .legend { display: flex; gap: 16px; font-size: 12px; color: var(--fg-muted); margin-bottom: 8px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { text-align: left; font-weight: 700; color: var(--fg-muted); border-bottom: 1px solid var(--line); padding: 6px 8px; white-space: nowrap; }
+  td { border-bottom: 1px solid var(--line); padding: 8px; vertical-align: top; }
+  td.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .tablewrap { overflow-x: auto; }
+  .new { display: inline-block; font-size: 11px; font-weight: 700; color: var(--on-brand); background: var(--brand); border-radius: 4px; padding: 0 6px; margin-left: 6px; }
+  a { color: var(--link); }
+  .empty { color: var(--fg-muted); margin: 0; }
+  .chart svg { display: block; width: 100%; height: 200px; overflow: visible; }
+  .chart text { fill: var(--fg-muted); font-size: 11px; }
+  .hsplit { display: grid; gap: 24px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); align-items: start; }
+  .hsplit > div { min-width: 0; }
+  .hcap { margin: 0 0 8px; font-size: 12px; color: var(--fg-muted); }
+  .hlist { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+  .hlist li { display: grid; grid-template-columns: 12px minmax(0, 1fr) auto; column-gap: 8px; align-items: baseline; }
+  .hlist .sw { margin: 0; }
+  .hlist .hv { font-variant-numeric: tabular-nums; font-weight: 700; white-space: nowrap; }
+  .hlist .hhint { grid-column: 2 / 4; font-size: 12px; color: var(--fg-muted); }
+  .hlist .hhint.full { color: var(--brand-dark); }
+  footer { font-size: 12px; color: var(--fg-muted); display: grid; gap: 4px; }
+  footer p { margin: 0; }
+  @media (max-width: 760px) {
+    .result { grid-template-columns: 1fr; }
+    .herorow { grid-template-columns: 1fr 110px; }
+    .huge { font-size: 48px; }
+  }
+</style>
+</head>
+<body>
+<div class="page" id="root"><p class="empty">読み込み中…</p></div>
+<script>
+const DATA = {"project":"WebApp","org":"サンプルテスト","scope":"numbers","summary":[{"project":"WebApp","week_end":"2026-10-31","rate":95.2,"prev_rate":null,"runs_succeeded":80,"runs_failed":4,"prev_runs_succeeded":null,"prev_runs_failed":null,"runs_unresolved":0,"prev_runs_unresolved":null,"cases_unresolved":0,"prev_cases_unresolved":null,"unresolved_tests":0,"prev_unresolved_tests":null,"cases_succeeded":11,"prev_cases_succeeded":null,"cases_failed":1,"prev_cases_failed":null,"batch_runs":7,"prev_batch_runs":null,"auto_runs":7,"flaky":2,"prev_flaky":null,"new_in_batch":null,"cases_in_batch":12,"total_cases":12,"failed_tests":1,"health":79,"prev_health":null,"batch_list_url":"https://app.magicpod.com/サンプルテスト/WebApp/batch-runs/","generated_at":"2026-11-26T10:43:40+09:00","data_scope":"numbers"},{"project":"WebApp","week_end":"2026-11-07","rate":96.7,"prev_rate":95.2,"runs_succeeded":116,"runs_failed":4,"prev_runs_succeeded":80,"prev_runs_failed":4,"runs_unresolved":0,"prev_runs_unresolved":0,"cases_unresolved":0,"prev_cases_unresolved":0,"unresolved_tests":0,"prev_unresolved_tests":0,"cases_succeeded":11,"prev_cases_succeeded":11,"cases_failed":1,"prev_cases_failed":1,"batch_runs":10,"prev_batch_runs":7,"auto_runs":7,"flaky":2,"prev_flaky":2,"new_in_batch":0,"cases_in_batch":12,"total_cases":12,"failed_tests":1,"health":84,"prev_health":79,"batch_list_url":"https://app.magicpod.com/サンプルテスト/WebApp/batch-runs/","generated_at":"2026-11-26T10:43:40+09:00","data_scope":"numbers"},{"project":"WebApp","week_end":"2026-11-14","rate":91.7,"prev_rate":96.7,"runs_succeeded":88,"runs_failed":8,"prev_runs_succeeded":116,"prev_runs_failed":4,"runs_unresolved":0,"prev_runs_unresolved":0,"cases_unresolved":0,"prev_cases_unresolved":0,"unresolved_tests":0,"prev_unresolved_tests":0,"cases_succeeded":10,"prev_cases_succeeded":11,"cases_failed":2,"prev_cases_failed":1,"batch_runs":8,"prev_batch_runs":10,"auto_runs":7,"flaky":2,"prev_flaky":2,"new_in_batch":0,"cases_in_batch":12,"total_cases":12,"failed_tests":2,"health":89,"prev_health":84,"batch_list_url":"https://app.magicpod.com/サンプルテスト/WebApp/batch-runs/","generated_at":"2026-11-26T10:43:40+09:00","data_scope":"numbers"}],"tests":[],"daily":[{"project":"WebApp","week_end":"2026-10-31","id":"2026-10-25","date":"2026-10-25","weekday":"日","cases_succeeded":12,"cases_failed":0,"cases_unresolved":0,"runs_succeeded":12,"runs_failed":0,"runs_unresolved":0},{"project":"WebApp","week_end":"2026-10-31","id":"2026-10-26","date":"2026-10-26","weekday":"月","cases_succeeded":12,"cases_failed":0,"cases_unresolved":0,"runs_succeeded":12,"runs_failed":0,"runs_unresolved":0},{"project":"WebApp","week_end":"2026-10-31","id":"2026-10-27","date":"2026-10-27","weekday":"火","cases_succeeded":12,"cases_failed":0,"cases_unresolved":0,"runs_succeeded":12,"runs_failed":0,"runs_unresolved":0},{"project":"WebApp","week_end":"2026-10-31","id":"2026-10-28","date":"2026-10-28","weekday":"水","cases_succeeded":12,"cases_failed":0,"cases_unresolved":0,"runs_succeeded":12,"runs_failed":0,"runs_unresolved":0},{"project":"WebApp","week_end":"2026-10-31","id":"2026-10-29","date":"2026-10-29","weekday":"木","cases_succeeded":10,"cases_failed":2,"cases_unresolved":0,"runs_succeeded":10,"runs_failed":2,"runs_unresolved":0},{"project":"WebApp","week_end":"2026-10-31","id":"2026-10-30","date":"2026-10-30","weekday":"金","cases_succeeded":11,"cases_failed":1,"cases_unresolved":0,"runs_succeeded":11,"runs_failed":1,"runs_unresolved":0},{"project":"WebApp","week_end":"2026-10-31","id":"2026-10-31","date":"2026-10-31","weekday":"土","cases_succeeded":11,"cases_failed":1,"cases_unresolved":0,"runs_succeeded":11,"runs_failed":1,"runs_unresolved":0},{"project":"WebApp","week_end":"2026-11-07","id":"2026-11-01","date":"2026-11-01","weekday":"日","cases_succeeded":12,"cases_failed":0,"cases_unresolved":0,"runs_succeeded":12,"runs_failed":0,"runs_unresolved":0},{"project":"WebApp","week_end":"2026-11-07","id":"2026-11-02","date":"2026-11-02","weekday":"月","cases_succeeded":11,"cases_failed":1,"cases_unresolved":0,"runs_succeeded":23,"runs_failed":1,"runs_unresolved":0},{"project":"WebApp","week_end":"2026-11-07","id":"2026-11-03","date":"2026-11-03","weekday":"火","cases_succeeded":12,"cases_failed":0,"cases_unresolved":0,"runs_succeeded":12,"runs_failed":0,"runs_unresolved":0},{"project":"WebApp","week_end":"2026-11-07","id":"2026-11-04","date":"2026-11-04","weekday":"水","cases_succeeded":12,"cases_failed":0,"cases_unresolved":0,"runs_succeeded":23,"runs_failed":1,"runs_unresolved":0},{"project":"WebApp","week_end":"2026-11-07","id":"2026-11-05","date":"2026-11-05","weekday":"木","cases_succeeded":11,"cases_failed":1,"cases_unresolved":0,"runs_succeeded":11,"runs_failed":1,"runs_unresolved":0},{"project":"WebApp","week_end":"2026-11-07","id":"2026-11-06","date":"2026-11-06","weekday":"金","cases_succeeded":12,"cases_failed":0,"cases_unresolved":0,"runs_succeeded":24,"runs_failed":0,"runs_unresolved":0},{"project":"WebApp","week_end":"2026-11-07","id":"2026-11-07","date":"2026-11-07","weekday":"土","cases_succeeded":11,"cases_failed":1,"cases_unresolved":0,"runs_succeeded":11,"runs_failed":1,"runs_unresolved":0},{"project":"WebApp","week_end":"2026-11-14","id":"2026-11-08","date":"2026-11-08","weekday":"日","cases_succeeded":11,"cases_failed":1,"cases_unresolved":0,"runs_succeeded":11,"runs_failed":1,"runs_unresolved":0},{"project":"WebApp","week_end":"2026-11-14","id":"2026-11-09","date":"2026-11-09","weekday":"月","cases_succeeded":12,"cases_failed":0,"cases_unresolved":0,"runs_succeeded":12,"runs_failed":0,"runs_unresolved":0},{"project":"WebApp","week_end":"2026-11-14","id":"2026-11-10","date":"2026-11-10","weekday":"火","cases_succeeded":12,"cases_failed":0,"cases_unresolved":0,"runs_succeeded":12,"runs_failed":0,"runs_unresolved":0},{"project":"WebApp","week_end":"2026-11-14","id":"2026-11-11","date":"2026-11-11","weekday":"水","cases_succeeded":11,"cases_failed":1,"cases_unresolved":0,"runs_succeeded":11,"runs_failed":1,"runs_unresolved":0},{"project":"WebApp","week_end":"2026-11-14","id":"2026-11-12","date":"2026-11-12","weekday":"木","cases_succeeded":11,"cases_failed":1,"cases_unresolved":0,"runs_succeeded":21,"runs_failed":3,"runs_unresolved":0},{"project":"WebApp","week_end":"2026-11-14","id":"2026-11-13","date":"2026-11-13","weekday":"金","cases_succeeded":11,"cases_failed":1,"cases_unresolved":0,"runs_succeeded":11,"runs_failed":1,"runs_unresolved":0},{"project":"WebApp","week_end":"2026-11-14","id":"2026-11-14","date":"2026-11-14","weekday":"土","cases_succeeded":10,"cases_failed":2,"cases_unresolved":0,"runs_succeeded":10,"runs_failed":2,"runs_unresolved":0}],"health":[{"project":"WebApp","id":"2026-10-31-executed_tests_percentage_score_for_batch","week_end":"2026-10-31","item":"実行されたテストの率","order":0,"value":28,"max":35,"hint":"一括実行するテストを 12件 → 22件","score":79},{"project":"WebApp","id":"2026-10-31-success_or_unresolved_test_runs_percentage_score_for_batch","week_end":"2026-10-31","item":"成功率","order":1,"value":28,"max":35,"hint":"","score":79},{"project":"WebApp","id":"2026-10-31-shared_step_percentage_score","week_end":"2026-10-31","item":"共有ステップの率","order":2,"value":4,"max":8,"hint":"共有ステップを 5個 → 12個","score":79},{"project":"WebApp","id":"2026-10-31-stable_locator_percentage_score","week_end":"2026-10-31","item":"安定したロケータの率","order":3,"value":7,"max":8,"hint":"","score":79},{"project":"WebApp","id":"2026-10-31-num_of_test_cases_score","week_end":"2026-10-31","item":"テストケース数","order":4,"value":5,"max":6,"hint":"","score":79},{"project":"WebApp","id":"2026-10-31-long_test_cases_percentage_score","week_end":"2026-10-31","item":"長すぎないテストの率","order":5,"value":5,"max":5,"hint":"","score":79},{"project":"WebApp","id":"2026-10-31-num_of_members_score","week_end":"2026-10-31","item":"メンバー数","order":6,"value":2,"max":3,"hint":"メンバーを 2人 → 3人","score":79},{"project":"WebApp","id":"2026-11-07-executed_tests_percentage_score_for_batch","week_end":"2026-11-07","item":"実行されたテストの率","order":0,"value":31,"max":35,"hint":"一括実行するテストを 12件 → 22件","score":84},{"project":"WebApp","id":"2026-11-07-success_or_unresolved_test_runs_percentage_score_for_batch","week_end":"2026-11-07","item":"成功率","order":1,"value":29,"max":35,"hint":"","score":84},{"project":"WebApp","id":"2026-11-07-shared_step_percentage_score","week_end":"2026-11-07","item":"共有ステップの率","order":2,"value":5,"max":8,"hint":"共有ステップを 6個 → 12個","score":84},{"project":"WebApp","id":"2026-11-07-stable_locator_percentage_score","week_end":"2026-11-07","item":"安定したロケータの率","order":3,"value":7,"max":8,"hint":"","score":84},{"project":"WebApp","id":"2026-11-07-num_of_test_cases_score","week_end":"2026-11-07","item":"テストケース数","order":4,"value":5,"max":6,"hint":"","score":84},{"project":"WebApp","id":"2026-11-07-long_test_cases_percentage_score","week_end":"2026-11-07","item":"長すぎないテストの率","order":5,"value":5,"max":5,"hint":"","score":84},{"project":"WebApp","id":"2026-11-07-num_of_members_score","week_end":"2026-11-07","item":"メンバー数","order":6,"value":2,"max":3,"hint":"メンバーを 2人 → 3人","score":84},{"project":"WebApp","id":"2026-11-14-executed_tests_percentage_score_for_batch","week_end":"2026-11-14","item":"実行されたテストの率","order":0,"value":34,"max":35,"hint":"一括実行するテストを 12件 → 22件","score":89},{"project":"WebApp","id":"2026-11-14-success_or_unresolved_test_runs_percentage_score_for_batch","week_end":"2026-11-14","item":"成功率","order":1,"value":30,"max":35,"hint":"","score":89},{"project":"WebApp","id":"2026-11-14-shared_step_percentage_score","week_end":"2026-11-14","item":"共有ステップの率","order":2,"value":6,"max":8,"hint":"共有ステップを 7個 → 12個","score":89},{"project":"WebApp","id":"2026-11-14-stable_locator_percentage_score","week_end":"2026-11-14","item":"安定したロケータの率","order":3,"value":7,"max":8,"hint":"","score":89},{"project":"WebApp","id":"2026-11-14-num_of_test_cases_score","week_end":"2026-11-14","item":"テストケース数","order":4,"value":5,"max":6,"hint":"","score":89},{"project":"WebApp","id":"2026-11-14-long_test_cases_percentage_score","week_end":"2026-11-14","item":"長すぎないテストの率","order":5,"value":5,"max":5,"hint":"","score":89},{"project":"WebApp","id":"2026-11-14-num_of_members_score","week_end":"2026-11-14","item":"メンバー数","order":6,"value":2,"max":3,"hint":"メンバーを 2人 → 3人","score":89}]};
+</script>
+<script>
+(() => {
+  const root = document.getElementById("root");
+  if (!DATA || !DATA.summary || !DATA.summary.length) { root.innerHTML = '<p class="empty">データが入っていません。</p>'; return; }
+  const S = [...DATA.summary].sort((a, b) => (a.week_end < b.week_end ? -1 : 1));
+  const numbersOnly = DATA.scope === "numbers";
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const safeUrl = (u) => (/^https:\/\/app\.magicpod\.com\//.test(u || "") ? esc(u) : null);
+  const md = (d) => `${+d.slice(5, 7)}/${+d.slice(8, 10)}`;
+  const addDays = (d, n) => { const t = new Date(d + "T00:00:00Z"); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); };
+  const fmt = (n, dg = 0) => (n == null ? "―" : Number(n).toLocaleString("ja-JP", { minimumFractionDigits: dg, maximumFractionDigits: dg }));
+  const WD = "日月火水木金土";
+  const wd = (d) => WD[new Date(d + "T00:00:00Z").getUTCDay()];
+  function cmp(cur, prev, unit, dg = 0, goodUp = true) {
+    if (cur == null || prev == null) return '<span class="cmp">先週と比べられません</span>';
+    const d = +(cur - prev).toFixed(dg);
+    if (d === 0) return '<span class="cmp">先週と同じ</span>';
+    const up = d > 0;
+    return `<span class="cmp ${up === goodUp ? "up" : "down"}">${up ? "+" : "−"}${fmt(Math.abs(d), dg)}${unit}（先週比）</span>`;
+  }
+  function donut(ok, ng, rv = 0) {
+    const r = 54, c = 2 * Math.PI * r, t = ok + ng + rv;
+    const okLen = t ? (c * ok) / t : 0, rvLen = t ? (c * rv) / t : 0;
+    return `<svg viewBox="0 0 140 140" role="img" aria-label="成功 ${ok}回・失敗 ${ng}回・要確認 ${rv}回">
+      <circle cx="70" cy="70" r="${r}" fill="none" stroke="${t ? "var(--bad-fill)" : "var(--grid)"}" stroke-width="18"/>
+      ${t ? `<circle cx="70" cy="70" r="${r}" fill="none" stroke="var(--brand)" stroke-width="18" stroke-dasharray="${okLen} ${c - okLen}" transform="rotate(-90 70 70)"/>` : ""}
+      ${rv ? `<circle cx="70" cy="70" r="${r}" fill="none" stroke="var(--review-fill)" stroke-width="18" stroke-dasharray="${rvLen} ${c - rvLen}" transform="rotate(${-90 + (360 * ok) / t} 70 70)"/>` : ""}
+      <text x="70" y="66" text-anchor="middle" style="font-size:11px;fill:var(--fg-muted)">テストの実行</text>
+      <text x="70" y="88" text-anchor="middle" style="font-size:20px;font-weight:700;fill:var(--fg)">${t}回</text></svg>`;
+  }
+  // 要確認のテスト：週の最後の結果が要確認のまま。MagicPod の結果の画面で「承認」か「エラーとする」を選んでもらう
+  function reviewTable(rows) {
+    if (!rows.length) return '<p class="empty">この週、要確認のまま残っているテストはありません。</p>';
+    const body = rows.sort((a, b) => b.unresolved - a.unresolved || a.number - b.number).map((t) => {
+      const cu = safeUrl(t.case_url), ru = safeUrl(t.review_url);
+      return `<tr><td>${cu ? `<a href="${cu}" target="_blank" rel="noopener">#${esc(t.number)}</a>` : `#${esc(t.number)}`} ${esc(t.name)}${t.new ? '<span class="new">new</span>' : ""}</td>
+        <td class="num">${fmt(t.unresolved)}</td><td class="num">${fmt(t.runs)}</td>
+        <td>${ru ? `<a href="${ru}" target="_blank" rel="noopener">結果を開く</a>` : "―"}</td></tr>`;
+    }).join("");
+    return `<p class="hcap">結果の画面で、差分を確かめて「承認」か「エラーとする」を選んでください。</p><div class="tablewrap"><table><thead><tr><th>テストケース</th><th>要確認</th><th>実行</th><th>結果</th></tr></thead><tbody>${body}</tbody></table></div>`;
+  }
+  function testTable(rows, kind) {
+    if (!rows.length) return `<p class="empty">この週、${kind === "failed" ? "失敗した" : "不安定な"}テストはありませんでした。</p>`;
+    const body = rows.sort((a, b) => b.failed - a.failed || a.number - b.number).map((t) => {
+      const cu = safeUrl(t.case_url), ru = safeUrl(t.report_url);
+      return `<tr><td>${cu ? `<a href="${cu}" target="_blank" rel="noopener">#${esc(t.number)}</a>` : `#${esc(t.number)}`} ${esc(t.name)}${t.new ? '<span class="new">new</span>' : ""}</td>
+        ${kind === "failed" ? `<td class="num">${fmt(t.failed)}</td><td class="num">${fmt(t.runs)}</td>` : `<td class="num">${fmt(t.succeeded)}</td><td class="num">${fmt(t.failed)}</td>`}<td>${t.why ? esc(t.why) : '<span class="empty">AI失敗分析がありません</span>'}</td>
+        <td>${ru ? `<a href="${ru}" target="_blank" rel="noopener">結果を開く</a>` : "―"}</td></tr>`;
+    }).join("");
+    return `<div class="tablewrap"><table><thead><tr><th>テストケース</th>${kind === "failed" ? "<th>失敗</th><th>実行</th>" : "<th>成功</th><th>失敗</th>"}<th>AI 分析</th><th>結果</th></tr></thead><tbody>${body}</tbody></table></div>`;
+  }
+  // 成功率の推移（8週）：折れ線。一括実行がない週・記録の前の週は点を出さない
+  function trend(end, W) {
+    const pts = [];
+    for (let j = 7; j >= 0; j--) { const we = addDays(end, -7 * j); const s = S.find((x) => x.week_end === we); pts.push({ we, v: s && s.batch_runs ? s.rate : null }); }
+    const H = 200, L = 36, R = 12, T = 12, B = 28, x = (i) => L + (i * (W - L - R)) / 7, y = (v) => T + ((100 - v) * (H - T - B)) / 100;
+    let g = [0, 50, 100].map((v) => `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--grid)"/><text x="${L - 6}" y="${y(v) + 4}" text-anchor="end">${v}%</text>`).join("");
+    let path = "", segs = [];
+    pts.forEach((p, i) => { if (p.v == null) { if (path) segs.push(path); path = ""; } else path += `${path ? "L" : "M"}${x(i)},${y(p.v)}`; });
+    if (path) segs.push(path);
+    g += segs.map((d) => `<path d="${d}" fill="none" stroke="var(--brand)" stroke-width="2"/>`).join("");
+    g += pts.map((p, i) => `<text x="${x(i)}" y="${H - 8}" text-anchor="middle">${md(p.we)}</text>` + (p.v == null ? "" : `<circle cx="${x(i)}" cy="${y(p.v)}" r="4" fill="var(--brand)"><title>${md(addDays(p.we, -6))}〜${md(p.we)}：${fmt(p.v, 1)}%</title></circle>`)).join("");
+    return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="テストの成功率の推移（8週）">${g}</svg>`;
+  }
+  // ヘルススコアの推移と内訳（claude.ai 版と同じ形）：左＝表示する週までの4週を、項目ごとに色を分けて積み上げた棒（上に点数）、右＝表示する週の項目（点数 / 満点）と改善の目安
+  const hItems = () => {
+    const m = new Map();
+    for (const h of DATA.health || []) if (!m.has(h.item)) m.set(h.item, { item: h.item, order: h.order, max: h.max });
+    return [...m.values()].sort((a, b) => a.order - b.order);
+  };
+  const hColor = (i) => `var(--series-${(i % 7) + 1})`;
+  const hRow = (item, w) => (DATA.health || []).find((h) => h.item === item && h.week_end === w);
+  const hNum = (v) => fmt(v, Number.isInteger(v) ? 0 : 1);
+  function healthChart(end, W) {
+    const items = hItems(), weeks = [3, 2, 1, 0].map((j) => addDays(end, -7 * j));
+    const totals = weeks.map((w) => items.reduce((a, it) => a + ((hRow(it.item, w) || {}).value || 0), 0));
+    const top = Math.min(100, Math.max(40, Math.ceil((Math.max(...totals) + 10) / 10) * 10));
+    const H = 300, L = 32, R = 8, T = 24, B = 28, band = (W - L - R) / 4, bw = band * 0.6, y = (v) => T + ((top - v) * (H - T - B)) / top;
+    const ticks = []; for (let v = 0; v <= top; v += top / 4) ticks.push(Math.round(v));
+    let g = ticks.map((v) => `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--grid)"/><text x="${L - 6}" y="${y(v) + 4}" text-anchor="end">${v}</text>`).join("");
+    weeks.forEach((w, wi) => {
+      const x0 = L + wi * band + (band - bw) / 2; let acc = 0, any = false, score = null;
+      // 一覧の1番目がいちばん上に来るように、最後の項目から下に積む
+      items.map((it, i) => [it, i]).reverse().forEach(([it, i]) => {
+        const r = hRow(it.item, w); if (!r) return; any = true; score = r.score; const y0 = acc; acc += r.value || 0;
+        g += `<rect x="${x0}" y="${y(acc)}" width="${bw}" height="${Math.max(0, y(y0) - y(acc) - (r.value ? 1 : 0))}" fill="${hColor(i)}"><title>${md(addDays(w, -6))}〜${md(w)}　${esc(it.item)}：${hNum(r.value)} / ${fmt(it.max)}</title></rect>`;
+      });
+      g += `<text x="${x0 + bw / 2}" y="${any ? y(acc) - 6 : y(0) - 6}" text-anchor="middle" style="font-weight:700;fill:var(--fg)">${any ? fmt(score ?? Math.round(acc)) : "記録なし"}</text>`;
+      g += `<text x="${x0 + bw / 2}" y="${H - 8}" text-anchor="middle" style="${w === end ? "font-weight:700" : ""}">${md(w)}の週</text>`;
+    });
+    return `<svg viewBox="0 0 ${W} ${H}" style="height:${H}px" role="img" aria-label="ヘルススコアの推移と内訳（直近4週）">${g}</svg>`;
+  }
+  function healthList(end) {
+    const items = hItems();
+    if (!items.length) return '<p class="empty">ヘルススコアの記録がありません。</p>';
+    return `<p class="hcap">${md(addDays(end, -6))}〜${md(end)}の項目（点数 / 満点）と改善の目安</p><ul class="hlist">${items.map((it, i) => {
+      const r = hRow(it.item, end), full = r && it.max != null && r.value >= it.max;
+      const hint = r ? (full ? '<span class="hhint full">満点</span>' : r.hint ? `<span class="hhint">${esc(r.hint)}</span>` : "") : "";
+      return `<li><i class="sw" style="background:${hColor(i)}"></i><span>${esc(it.item)}</span><span class="hv">${r ? `${hNum(r.value)} / ${fmt(it.max)}` : "記録なし"}</span>${hint}</li>`;
+    }).join("")}</ul>`;
+  }
+  // 曜日別：積み上げの棒（成功・失敗）と成功率
+  function daily(end, W) {
+    const D = (DATA.daily || []).filter((d) => d.week_end === end).sort((a, b) => (a.date < b.date ? -1 : 1));
+    const rvOf = (d) => d.runs_unresolved || 0;
+    const max = Math.max(1, ...D.map((d) => d.runs_succeeded + d.runs_failed + rvOf(d)));
+    const H = 200, L = 28, B = 44, T = 8, bw = (W - L) / 7, y = (v) => T + ((max - v) * (H - T - B)) / max;
+    let g = `<line x1="${L}" x2="${W}" y1="${y(0)}" y2="${y(0)}" stroke="var(--axis)"/><text x="${L - 6}" y="${y(max) + 4}" text-anchor="end">${max}</text><text x="${L - 6}" y="${y(0) + 4}" text-anchor="end">0</text>`;
+    D.forEach((d, i) => {
+      const x0 = L + i * bw + bw * 0.2, w = bw * 0.6, ok = d.runs_succeeded, ng = d.runs_failed, rv = rvOf(d), t = ok + ng + rv;
+      g += `<g><title>${md(d.date)}（${wd(d.date)}）：成功 ${ok}回・失敗 ${ng}回${rv ? `・要確認 ${rv}回` : ""}</title>`;
+      if (ok) g += `<rect x="${x0}" y="${y(ok)}" width="${w}" height="${y(0) - y(ok)}" fill="var(--brand)" rx="2"/>`;
+      if (ng) g += `<rect x="${x0}" y="${y(ok + ng)}" width="${w}" height="${y(ok) - y(ok + ng)}" fill="var(--bad-fill)" rx="2"/>`;
+      if (rv) g += `<rect x="${x0}" y="${y(t)}" width="${w}" height="${y(ok + ng) - y(t)}" fill="var(--review-fill)" rx="2"/>`;
+      g += `</g><text x="${x0 + w / 2}" y="${H - 26}" text-anchor="middle">${wd(d.date)}</text><text x="${x0 + w / 2}" y="${H - 8}" text-anchor="middle" style="fill:var(--fg)">${t ? fmt((ok / t) * 100, 1).replace(/\.0$/, "") + "%" : "―"}</text>`;
+    });
+    return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="曜日別の実行回数と成功率">${g}</svg>`;
+  }
+
+  function render(end) {
+    current = end;
+    const s = S.find((x) => x.week_end === end), i = S.indexOf(s), p = i > 0 ? S[i - 1] : null;
+    const tests = (DATA.tests || []).filter((t) => t.week_end === end);
+    const prevNone = s.prev_batch_runs === 0;
+    const gen = s.generated_at ? `${md(s.generated_at.slice(0, 10))} ${s.generated_at.slice(11, 16)}` : "―";
+    document.getElementById("weekbody").innerHTML = `
+      <section class="result">
+        <div class="card"><h2>テストの成功率</h2><div class="herorow"><div>
+          <div class="big huge">${s.rate == null ? "―" : fmt(s.rate, 1)}<span class="unit">%</span></div>
+          ${prevNone ? '<span class="cmp">先週は一括実行なし</span>' : cmp(s.rate, s.prev_rate, "pt", 1)}
+          <div class="counts"><div><span class="sw ok"></span>成功<b>${fmt(s.runs_succeeded)}回</b></div><div><span class="sw ng"></span>失敗<b class="${s.runs_failed ? "ng" : ""}">${fmt(s.runs_failed)}回</b></div><div><span class="sw rv"></span>要確認<b class="${s.runs_unresolved ? "rv" : ""}">${fmt(s.runs_unresolved || 0)}回</b></div></div>        </div><div>${donut(s.runs_succeeded, s.runs_failed, s.runs_unresolved || 0)}</div></div></div>
+        <div class="tiles">
+          <div class="card"><h2>失敗したテスト</h2><div class="big">${fmt(s.cases_failed)}<span class="unit">件</span></div>${cmp(s.cases_failed, s.prev_cases_failed, "件", 0, false)}</div>
+          <div class="card"><h2>不安定なテスト</h2><div class="big">${fmt(s.flaky)}<span class="unit">件</span></div>${cmp(s.flaky, s.prev_flaky, "件", 0, false)}</div>
+          <div class="card wide"><h2>要確認のテスト</h2><div class="big">${fmt(s.unresolved_tests || 0)}<span class="unit">件</span></div>${cmp(s.unresolved_tests ?? null, s.prev_unresolved_tests ?? null, "件", 0, false)}</div>
+        </div>
+      </section>
+      ${numbersOnly ? "" : `
+      <section class="card"><h2>失敗したテスト</h2>${testTable(tests.filter((t) => t.kind === "failed"), "failed")}</section>
+      <section class="card"><h2>不安定なテスト</h2>${testTable(tests.filter((t) => t.kind === "flaky"), "flaky")}</section>
+      <section class="card"><h2>要確認のテスト</h2>${reviewTable(tests.filter((t) => t.kind === "unresolved"))}</section>`}
+      <section class="card"><h2>テストの成功率の推移（8週）</h2><div class="chart" id="c-trend"></div></section>
+      <section class="card"><h2>ヘルススコアの推移と内訳（直近4週）</h2><div class="hsplit"><div class="chart" id="c-health"></div><div>${healthList(end)}</div></div></section>
+      <section class="card"><h2>曜日別の実行回数と成功率</h2><div class="legend"><span><span class="sw ok"></span>成功</span><span><span class="sw ng"></span>失敗</span><span><span class="sw rv"></span>要確認</span></div><div class="chart" id="c-daily"></div></section>`;
+    document.getElementById("gen").textContent = gen;
+    drawCharts();
+  }
+  // グラフは、置き場所の幅に合わせて描き直す（広い画面で文字が大きくなりすぎないように）
+  let current = null;
+  function drawCharts() {
+    if (!current) return;
+    const w = (id) => Math.max(280, Math.round(document.getElementById(id).clientWidth));
+    document.getElementById("c-trend").innerHTML = trend(current, w("c-trend"));
+    document.getElementById("c-daily").innerHTML = daily(current, w("c-daily"));
+    document.getElementById("c-health").innerHTML = healthChart(current, Math.max(260, Math.round(document.getElementById("c-health").clientWidth)));
+  }
+  window.addEventListener("resize", () => drawCharts());
+
+  const last = S[S.length - 1];
+  const bl = safeUrl(last.batch_list_url);
+  root.innerHTML = `
+    <header><div><div class="eyebrow">MagicPod 週次テストレポート</div><h1>${esc(DATA.project)} テスト状況</h1></div>
+      <div class="theme" role="group" aria-label="画面の色"><span>画面の色</span><span class="btns"><button type="button" data-t="light">白</button><button type="button" data-t="dark">黒</button><button type="button" data-t="auto">自動</button></span></div></header>
+    <div class="pick"><label for="wk">表示する週</label><select id="wk">${[...S].reverse().map((x, k) => `<option value="${x.week_end}">${md(addDays(x.week_end, -6))}〜${md(x.week_end)}${k === 0 ? "（最新）" : ""}</option>`).join("")}</select><span>集計：<b id="gen">―</b></span></div>
+    <div id="weekbody" style="display:grid;gap:24px"></div>
+    <footer>
+      <p>データは MagicPod の一括実行・テスト実行・ヘルススコアから集計したものです。週は日曜〜土曜（日本時間）、ヘルススコアは MagicPod 側の集計（UTC）です。成功・失敗・要確認はテストを実行した回数（成功率＝成功 ÷ 3つの合計）、失敗・不安定・要確認のテストはテストケースの数です。要確認は MagicPod で人の確認（承認・エラーとする）を待っている結果です。</p>
+      ${numbersOnly ? "<p>このファイルには、設定によりテストケース名・AI 失敗分析・テストへのリンクを入れていません（数字だけ）。</p>" : "<p>このファイルにはテストケース名が入っています。このファイルを持っている人はだれでも開けます。</p>"}
+      ${bl ? `<p>一括実行の一覧：<a href="${bl}" target="_blank" rel="noopener">${bl}</a></p>` : ""}
+    </footer>`;
+  const sel = document.getElementById("wk");
+  sel.addEventListener("change", () => render(sel.value));
+  // 画面の色（白・黒・自動）。選んだものはこのブラウザにだけ残す
+  const setTheme = (t) => {
+    if (t === "auto") document.documentElement.removeAttribute("data-theme"); else document.documentElement.setAttribute("data-theme", t);
+    document.querySelectorAll(".theme button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.t === t)));
+    try { localStorage.setItem("mp-weekly-theme", t); } catch (e) { /* 残せなくても動く */ }
+  };
+  let saved = "light"; try { saved = localStorage.getItem("mp-weekly-theme") || "light"; } catch (e) { /* そのまま */ }
+  document.querySelectorAll(".theme button").forEach((b) => b.addEventListener("click", () => setTheme(b.dataset.t)));
+  setTheme(saved);
+  render(last.week_end);
+})();
+</script>
+</body>
+</html>

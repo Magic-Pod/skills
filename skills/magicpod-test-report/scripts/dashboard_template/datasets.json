@@ -1,0 +1,37 @@
+{
+  "_使い方": "週次スキルの手順「ダッシュボードを新しく作る」で使う。__PROJECT__・__ORG__・__URL_*__・__NOW__ を置き換え、dash/meta と datasets/<id> として1回の batch で書く（files/index.html は同じフォルダの index.html）。この _使い方 は書かない",
+  "dash/meta": { "title": "__PROJECT__ テスト状況" },
+  "datasets/projects": {
+    "title": "参加している MagicPod プロジェクト",
+    "description": "開いた人が MagicPod で見られるプロジェクトの一覧。__PROJECT__ に参加しているかの確認だけに使う",
+    "source": { "kind": "call", "connector": "MagicPod", "tool": "list_projects", "args": { "organization_name": "__ORG__" } }
+  },
+  "datasets/w_summary": {
+    "title": "__PROJECT__ の週ごとの結果",
+    "description": "週ごとの成功率（テストを実行した回数で数える）・成功／失敗／要確認の実行の回数（成功率＝成功 ÷ 3つの合計）・成功／失敗したテストケースの数（週の最後の結果）・失敗・不安定・要確認のテストの数・一括実行の回数・ヘルススコア（先週の値つき）・データの範囲（data_scope）",
+    "schedule": "毎週、週次テストレポートが差し替える",
+    "source": { "kind": "file", "name": "dashboard_summary.json", "url": "__URL_SUMMARY__", "format": "json" },
+    "updated": { "at": "__NOW__", "by": "Claude（週次テストレポート）" }
+  },
+  "datasets/w_tests": {
+    "title": "__PROJECT__ の失敗・不安定なテスト",
+    "description": "週ごとの、失敗・不安定・要確認のテストの一覧（テストケース名・回数・AI 失敗分析のひと言・リンク・new の印）。データの範囲が「数字だけ」のときは空",
+    "schedule": "毎週、週次テストレポートが差し替える",
+    "source": { "kind": "file", "name": "dashboard_tests.json", "url": "__URL_TESTS__", "format": "json" },
+    "updated": { "at": "__NOW__", "by": "Claude（週次テストレポート）" }
+  },
+  "datasets/w_daily": {
+    "title": "__PROJECT__ の曜日別の結果",
+    "description": "週ごと・日ごとの、成功／失敗／要確認の実行の回数（と、その日の最後の結果で数えたテストケースの数）",
+    "schedule": "毎週、週次テストレポートが差し替える",
+    "source": { "kind": "file", "name": "dashboard_daily.json", "url": "__URL_DAILY__", "format": "json" },
+    "updated": { "at": "__NOW__", "by": "Claude（週次テストレポート）" }
+  },
+  "datasets/w_health": {
+    "title": "__PROJECT__ のヘルススコアの内訳",
+    "description": "週ごとのヘルススコアと7項目の点数・満点・改善の目安（MagicPod 側の集計、UTC）",
+    "schedule": "毎週、週次テストレポートが差し替える",
+    "source": { "kind": "file", "name": "dashboard_health.json", "url": "__URL_HEALTH__", "format": "json" },
+    "updated": { "at": "__NOW__", "by": "Claude（週次テストレポート）" }
+  }
+}

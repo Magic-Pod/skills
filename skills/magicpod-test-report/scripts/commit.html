@@ -1,0 +1,32 @@
+<!doctype html>
+<!-- Slack に送れたあとで、今回のレポートに入れた一括実行を「送った」と記録する。画像は作らない。
+     使い方: bash run.sh commit.html "store=<記録の保存先>&org=<組織名>&work=<作業フォルダ>" <出力フォルダ> commit
+     → 出力フォルダに files/daily_report_state.json（新しい記録）と result.json ができる。
+       それを記録に上書きコピーする（cp <出力フォルダ>/files/daily_report_state.json <記録の保存先>/<組織名>/）
+     作業フォルダ：daily.html の出力フォルダ（pending_report.json があるところ） -->
+<html lang="ja"><head><meta charset="utf-8"><title>commit</title></head>
+<body>
+<script src="mp_store.js"></script>
+<script>
+const KEEP_REPORTS = 20;
+try {
+  const q = MP.params();
+  for (const k of ["store", "org", "work"]) if (!q[k]) throw new Error(`設定 ${k} がありません`);
+  const pending = MP.loadJson(`${MP.encPath(q.work.replace(/\/$/, ""))}/pending_report.json`);
+  if (!pending || !pending.sent_at || !pending.batches) throw new Error("pending_report.json がありません（daily.html の出力フォルダを work に指定してください）");
+  const stPath = `${MP.encPath(q.store.replace(/\/$/, ""))}/${encodeURIComponent(q.org)}/daily_report_state.json`;
+  const raw = MP.readText(stPath);
+  let st = { reports: [] };
+  if (raw !== null) {
+    try { st = JSON.parse(raw); } catch (e) { throw new Error("daily_report_state.json が読めません（壊れているかもしれません）: " + e.message); }
+    if (!Array.isArray(st.reports)) throw new Error("daily_report_state.json に reports がありません");
+  }
+  const last = st.reports[st.reports.length - 1];
+  if (last && last.sent_at === pending.sent_at) throw new Error(`この出力はもう記録してあります（sent_at ${pending.sent_at}）`);
+  st.reports = [...st.reports, pending].slice(-KEEP_REPORTS);
+  MP.emit("files/daily_report_state", st);
+  MP.emit("result", { committed: pending.sent_at, batches: pending.batches, reports: st.reports.length });
+  document.title = "h=100";
+} catch (e) { MP.fail("「送った」の記録ができませんでした：" + e.message); }
+</script>
+</body></html>

@@ -1,0 +1,543 @@
+<meta name="dash-one-writer">
+<style>
+  /* MagicPod のデザインの色・文字・余白に合わせ、白基調に固定する */
+  #dash-root { --dash-gutter: 0; }
+  .bd-shell {
+    --bd-brand: #3EA85B; --bd-brand-light: #EFFBF7; --bd-brand-dark: #2E8445;
+    --color-fg: #333333; --color-fg-muted: #666666; --color-bg: #FAFAFA; --color-panel: #FFFFFF;
+    --color-border-line: #DDDDDD; --color-ok: #2E8445; --color-warn: #EF7300; --color-bad: #BF2B39;
+    /* 要確認（MagicPod で人の確認を待っている結果）：橙。棒・面は --bd-review、文字は --bd-review-text */
+    --bd-review: #F5A623; --bd-review-text: #B35600;
+    --cds-chart-grid: #EEEEEE; --cds-chart-axis: #CDCDCD; --cds-chart-reference: #989898;
+    --cds-surface-popover: #FFFFFF; --cds-border: #DDDDDD; --cds-text-secondary: #666666;
+    --cds-shadow-popover: 0 2px 8px rgba(0, 0, 0, 0.15);
+    --cds-font-size-caption: 12px; --cds-font-size-body: 14px; --cds-font-size-heading: 18px; --cds-font-size-title: 32px;
+    --cds-font-weight-medium: 700;
+    --cds-gap-xs: 4px; --cds-gap-sm: 8px; --cds-gap-md: 16px; --cds-gap-lg: 24px; --cds-gap-xl: 32px;
+    --cds-pad-xs: 4px; --cds-pad-sm: 8px; --cds-pad-md: 16px; --cds-pad-lg: 24px; --cds-pad-xl: 32px;
+    --cds-radius: 8px;
+    --font-anthropic-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Sans", "Noto Sans JP", Helvetica, Arial, sans-serif;
+    --font-anthropic-serif: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Sans", "Noto Sans JP", Helvetica, Arial, sans-serif;
+    color-scheme: light;
+    background: var(--color-bg);
+    color: var(--color-fg);
+    padding-block: 24px 32px;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+  }
+  .bd-shell > .bd-page { max-width: 1200px; margin-inline: auto; }
+  /* 黒：ガイドラインにダークの定義はないため、ブランドの緑と Neutral Colors をもとに Claude が作った色（暗い背景・明るい文字） */
+  /* 黒：Google の Material Design のダークテーマの考え方（#121212 の土台・面は白を重ねて明るく・色は彩度を落とした明るい版・文字は白の 87%/60%）で、MagicPod の色を暗い背景向けに調整したもの（2026-11-13） */
+  .bd-shell.bd-dark, :root[data-theme="dark"] .bd-shell.bd-auto {
+    /* 面：#121212 を土台に、上にある面ほど白を重ねて明るくする（1dp=5%・8dp=12%） */
+    --color-bg: #121212; --color-panel: #1E1E1E; --cds-surface-popover: #2E2E2E;
+    /* 文字：白の 87%（主）・60%（補足） */
+    --color-fg: #E1E1E1; --color-fg-muted: #A0A0A0; --cds-text-secondary: #A0A0A0;
+    --color-border-line: #333333; --cds-border: #3A3A3A;
+    /* ブランドの緑 #3EA85B：棒・線・面は白を 15% 混ぜた #5BB574、文字は明るく落とした #95CFA5 */
+    --bd-brand: #5BB574; --bd-brand-dark: #95CFA5; --bd-brand-light: #2B3A30; --bd-on-brand: #121212;
+    /* 状態の色：成功の文字は淡い緑、注意 #EF7300・失敗 #E74C3C は白を 15% 混ぜた版 */
+    --color-ok: #95CFA5; --color-warn: #F18826; --color-bad: #EB6759; --bd-review: #D9A43A; --bd-review-text: #F2B55A;
+    --cds-chart-grid: #2A2A2A; --cds-chart-axis: #4A4A4A; --cds-chart-reference: #8A8A8A;
+    --cds-shadow-popover: 0 2px 8px rgba(0, 0, 0, 0.6);
+    /* グラフの系列（ヘルススコアの内訳・成功率の線）：白を 15% ほど混ぜた色。青はリンクの色 #2490D9 から */
+    --bd-series-1: #5BB574; --bd-series-2: #45A1DF; --bd-series-3: #D9A43A; --bd-series-4: #9A78DB; --bd-series-5: #DF7592; --bd-series-6: #4DB8AC; --bd-series-7: #8E8E8E;
+    color-scheme: dark;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .bd-shell.bd-auto {
+      /* 面：#121212 を土台に、上にある面ほど白を重ねて明るくする（1dp=5%・8dp=12%） */
+      --color-bg: #121212; --color-panel: #1E1E1E; --cds-surface-popover: #2E2E2E;
+      /* 文字：白の 87%（主）・60%（補足） */
+      --color-fg: #E1E1E1; --color-fg-muted: #A0A0A0; --cds-text-secondary: #A0A0A0;
+      --color-border-line: #333333; --cds-border: #3A3A3A;
+      /* ブランドの緑 #3EA85B：棒・線・面は白を 15% 混ぜた #5BB574、文字は明るく落とした #95CFA5 */
+      --bd-brand: #5BB574; --bd-brand-dark: #95CFA5; --bd-brand-light: #2B3A30; --bd-on-brand: #121212;
+      /* 状態の色：成功の文字は淡い緑、注意 #EF7300・失敗 #E74C3C は白を 15% 混ぜた版 */
+      --color-ok: #95CFA5; --color-warn: #F18826; --color-bad: #EB6759; --bd-review: #D9A43A; --bd-review-text: #F2B55A;
+      --cds-chart-grid: #2A2A2A; --cds-chart-axis: #4A4A4A; --cds-chart-reference: #8A8A8A;
+      --cds-shadow-popover: 0 2px 8px rgba(0, 0, 0, 0.6);
+      /* グラフの系列（ヘルススコアの内訳・成功率の線）：白を 15% ほど混ぜた色。青はリンクの色 #2490D9 から */
+      --bd-series-1: #5BB574; --bd-series-2: #45A1DF; --bd-series-3: #D9A43A; --bd-series-4: #9A78DB; --bd-series-5: #DF7592; --bd-series-6: #4DB8AC; --bd-series-7: #8E8E8E;
+      color-scheme: dark;
+    }
+  }
+  .bd-headrow { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--cds-gap-md); }
+  .bd-theme { display: inline-flex; align-items: center; gap: var(--cds-gap-sm); font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+  .bd-theme-btns { display: inline-flex; border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); overflow: hidden; }
+  .bd-theme button { font: inherit; font-size: var(--cds-font-size-caption); padding: var(--cds-pad-xs) var(--cds-pad-sm); background: var(--color-panel); color: var(--color-fg); border: 0; border-left: 1px solid var(--color-border-line); cursor: pointer; }
+  .bd-theme button:first-child { border-left: 0; }
+  .bd-theme button[aria-pressed="true"] { background: var(--bd-brand); color: var(--bd-on-brand, #FFFFFF); font-weight: 700; }
+  .bd-theme button:focus-visible { outline: 2px solid var(--bd-brand); outline-offset: -2px; }
+  .bd-brandhead { border-bottom: 3px solid var(--bd-brand); padding-bottom: var(--cds-pad-md); }
+  .bd-page { display: grid; gap: var(--cds-gap-lg); font-family: var(--font-anthropic-sans); color: var(--color-fg); }
+  .bd-head { display: grid; gap: var(--cds-gap-xs); }
+  .bd-eyebrow { font-size: var(--cds-font-size-body); font-weight: 700; color: var(--bd-brand-dark); letter-spacing: .04em; }
+  .bd-title { font-family: var(--font-anthropic-serif); font-weight: 700; font-size: var(--cds-font-size-title); margin: 0; text-wrap: balance; }
+  .bd-week { font-size: var(--cds-font-size-body); color: var(--color-fg-muted); }
+  .bd-updated { margin-left: var(--cds-gap-md); font-size: var(--cds-font-size-caption); }
+  .bd-pick { display: flex; flex-wrap: wrap; align-items: center; gap: var(--cds-gap-sm); }
+  .bd-pick label { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+  .bd-pick select { font: inherit; font-size: var(--cds-font-size-body); padding: var(--cds-pad-xs) var(--cds-pad-sm); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); background: var(--color-panel); color: var(--color-fg); max-width: 100%; }
+  .bd-pick select:focus-visible { outline: 2px solid var(--bd-brand); outline-offset: 2px; }
+  .bd-hit { cursor: pointer; }
+  .bd-table tbody tr { cursor: pointer; }
+  .bd-table tbody tr.bd-sel td { background: var(--bd-brand-light); font-weight: var(--cds-font-weight-medium); }
+  .bd-take { margin: 0; font-size: var(--cds-font-size-body); max-width: 60ch; }
+  .bd-page b { font-weight: var(--cds-font-weight-medium); font-variant-numeric: tabular-nums; }
+  .bd-gate { margin: 0; padding: var(--cds-pad-lg); background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); max-width: 60ch; }
+  .bd-gate strong { display: block; font-size: var(--cds-font-size-heading); font-weight: var(--cds-font-weight-medium); margin-bottom: var(--cds-gap-xs); }
+  .bd-gate-list { margin: var(--cds-gap-sm) 0 0; padding-left: 1.2em; display: grid; gap: var(--cds-gap-xs); }
+  .bd-gate a { color: inherit; text-decoration: underline; }
+  .bd-titlerow { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: var(--cds-gap-md); row-gap: 4px; }
+  .bd-member { margin: 0; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+  .bd-tiles { display: grid; gap: var(--cds-gap-md); grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); }
+  .bd-tile { display: grid; align-content: start; gap: var(--cds-gap-xs); background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-lg); min-width: 0; }
+  .bd-tile h3, .bd-card h3 { margin: 0; font-size: var(--cds-font-size-heading); font-weight: var(--cds-font-weight-medium); }
+  .bd-big { font-family: var(--font-anthropic-serif); font-weight: 700; font-size: var(--cds-font-size-title); line-height: 1.1; font-variant-numeric: tabular-nums; }
+  .bd-page .bd-big b { font-weight: 700; }
+  .bd-unit { font-family: var(--font-anthropic-sans); font-size: var(--cds-font-size-body); color: var(--color-fg-muted); margin-left: .2em; }
+  .bd-cmp { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+  .bd-cmp .bd-unit { font-size: inherit; margin-left: 0; color: inherit; }
+  .bd-good { color: var(--color-ok); }
+  .bd-bad { color: var(--color-bad); }
+  .bd-tile h3, .bd-card h3 { display: flex; align-items: center; gap: 6px; }
+  .bd-info { position: relative; display: inline-flex; cursor: help; outline: none; }
+  .bd-info-i { width: 16px; height: 16px; border-radius: 50%; border: 1px solid var(--color-fg-muted); color: var(--color-fg-muted); font: 700 11px/14px Georgia, serif; font-style: italic; text-align: center; }
+  .bd-info:hover .bd-info-i, .bd-info:focus .bd-info-i { border-color: var(--bd-brand); color: var(--bd-brand); }
+  .bd-info-pop { display: none; position: absolute; z-index: 20; top: 22px; left: -8px; width: max-content; max-width: min(20rem, 70vw); background: var(--cds-surface-popover); border: 1px solid var(--cds-border); border-radius: var(--cds-radius); box-shadow: var(--cds-shadow-popover); padding: var(--cds-pad-xs) var(--cds-pad-sm); font-size: var(--cds-font-size-caption); font-weight: 400; line-height: 1.6; color: var(--color-fg); white-space: normal; }
+  .bd-info:hover .bd-info-pop, .bd-info:focus .bd-info-pop { display: block; }
+  .bd-hsplit { display: grid; gap: var(--cds-gap-lg); grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); align-items: start; }
+  .bd-hsplit > div { position: relative; min-width: 0; }
+  .bd-hlist { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--cds-gap-sm); font-size: var(--cds-font-size-body); }
+  .bd-hlist li { display: grid; grid-template-columns: 12px minmax(0, 1fr) auto; column-gap: 8px; align-items: baseline; }
+  .bd-hlist .bd-sw { margin: 0; }
+  .bd-hlist .bd-hv { font-variant-numeric: tabular-nums; font-weight: 700; white-space: nowrap; }
+  .bd-hlist .bd-hhint2 { grid-column: 2 / 4; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+  .bd-hlist .bd-hfull { color: var(--bd-brand-dark); }
+  .bd-note { margin: 0; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+  .bd-charts { display: grid; gap: var(--cds-gap-md); grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); }
+  .bd-card { display: grid; align-content: start; gap: var(--cds-gap-sm); background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-lg); min-width: 0; }
+  .bd-chart { position: relative; min-height: 200px; }
+  .bd-svg { display: block; overflow: visible; }
+  .bd-svg text { font-size: 11px; fill: var(--color-fg-muted); font-family: var(--font-anthropic-sans); }
+  .bd-tip { position: absolute; pointer-events: none; background: var(--cds-surface-popover); border: 1px solid var(--cds-border); border-radius: var(--cds-radius); box-shadow: var(--cds-shadow-popover); padding: var(--cds-pad-xs) var(--cds-pad-sm); font-size: var(--cds-font-size-caption); white-space: nowrap; }
+  .bd-tip span { display: block; color: var(--cds-text-secondary); }
+  .bd-tablewrap { overflow-x: auto; }
+  .bd-table { width: 100%; border-collapse: collapse; font-size: var(--cds-font-size-body); font-variant-numeric: tabular-nums; }
+  .bd-table th { text-align: right; font-weight: var(--cds-font-weight-medium); font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); padding: var(--cds-pad-xs) var(--cds-pad-sm); border-bottom: 1px solid var(--color-border-line); white-space: nowrap; }
+  .bd-table td { text-align: right; padding: var(--cds-pad-xs) var(--cds-pad-sm); border-bottom: 1px solid var(--color-border-line); white-space: nowrap; }
+  .bd-table th:first-child, .bd-table td:first-child { text-align: left; }
+  .bd-foot { display: grid; gap: var(--cds-gap-xs); }
+  .bd-detail { display: grid; gap: var(--cds-gap-md); }
+  .bd-detail > h2 { margin: 0; font-size: var(--cds-font-size-heading); font-weight: 700; }
+  .bd-detail-grid { display: grid; gap: var(--cds-gap-md); grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); }
+  #health-items { grid-column: 1 / -1; }  /* ヘルススコアの内訳は横いっぱいに（ユーザー依頼） */
+  .bd-legend { display: flex; flex-wrap: wrap; gap: var(--cds-gap-md); font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+  .bd-sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; }
+  .bd-sw-ok { background: var(--bd-brand); }
+  .bd-sw-ng { background: var(--color-bad); }
+  .bd-sw-rv { background: var(--bd-review); }
+  .bd-result .bd-tiles .bd-wide { grid-column: 1 / -1; }
+  .bd-list { width: 100%; border-collapse: collapse; font-size: var(--cds-font-size-body); font-variant-numeric: tabular-nums; }
+  .bd-list th { text-align: left; font-weight: 700; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); padding: var(--cds-pad-xs) var(--cds-pad-sm); border-bottom: 1px solid var(--color-border-line); white-space: nowrap; }
+  .bd-list td { padding: var(--cds-pad-sm); border-bottom: 1px solid var(--color-border-line); vertical-align: top; }
+  .bd-list td.bd-num, .bd-list th.bd-num { text-align: right; white-space: nowrap; }
+  .bd-list td.bd-wrap { min-width: 10rem; }
+  .bd-list td.bd-label { min-width: 9rem; }  /* 幅が狭いとき、項目名が1文字ずつ縦に折り返さないように */
+  .bd-list .bd-sub { display: block; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+  [data-dash-source-state=refreshing] { opacity: .5; transition: opacity var(--cds-dur-slow); }
+  /* 成功率のカード・ドーナツ・new の印・ヘルススコアの4週の棒 */
+  .bd-result { display: grid; gap: var(--cds-gap-md); grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); }
+  .bd-result .bd-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .bd-herorow { display: grid; grid-template-columns: minmax(0, 1fr) minmax(120px, 180px); gap: var(--cds-gap-md); align-items: center; }
+  .bd-huge { font-size: 56px; }
+  .bd-counts { display: flex; gap: var(--cds-gap-lg); margin-top: var(--cds-gap-sm); }
+  .bd-counts b { display: block; font-size: 22px; }
+  .bd-donut { min-height: 120px; }
+  .bd-donut text { font-size: 11px; fill: var(--color-fg-muted); }
+  .bd-new { display: inline-block; margin-left: var(--cds-gap-sm); padding: 0 6px; border-radius: 4px; font-size: 11px; font-weight: 700; line-height: 18px; background: var(--bd-brand-light); color: var(--bd-brand-dark); vertical-align: 1px; }
+  .bd-list td.bd-why { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); min-width: 14rem; }
+  .bd-list a { color: inherit; text-decoration: underline; text-decoration-color: var(--color-border-line); }
+  .bd-healthgrid { display: grid; gap: var(--cds-gap-sm); min-height: 120px; }
+  .bd-hrow { display: grid; grid-template-columns: minmax(8rem, 11rem) minmax(0, 1fr) minmax(8rem, 16rem); gap: var(--cds-gap-md); align-items: center; padding-block: var(--cds-pad-sm); border-bottom: 1px solid var(--color-border-line); }
+  .bd-hname { font-size: var(--cds-font-size-body); font-weight: 700; }
+  .bd-hbars { display: grid; gap: 2px; }
+  .bd-hbar { display: grid; grid-template-columns: 3rem minmax(0, 1fr) 5.5rem; gap: var(--cds-gap-sm); align-items: center; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); font-variant-numeric: tabular-nums; }
+  .bd-htrack { height: 8px; background: var(--cds-chart-grid); border-radius: 4px; overflow: hidden; }
+  .bd-hfill { display: block; height: 100%; background: var(--color-fg-muted); opacity: .45; border-radius: 4px; }
+  .bd-hfill.bd-hcur { background: var(--bd-brand); opacity: 1; }
+  .bd-hval { text-align: right; }
+  .bd-hhint { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+  @media (max-width: 640px) { .bd-hrow { grid-template-columns: 1fr; } .bd-herorow { grid-template-columns: 1fr; } }
+</style>
+
+<div class="bd-shell">
+<div class="bd-page">
+  <header class="bd-head bd-brandhead">
+    <div class="bd-headrow">
+      <div class="bd-head">
+        <div class="bd-eyebrow">MagicPod 週次テストレポート</div>
+        <div class="bd-titlerow">
+          <h1 class="bd-title" id="title">__PROJECT__ テスト状況</h1>
+          <p class="bd-member" data-gate="ok" hidden><b data-draw="proj" data-source="projects" data-field="name" data-where="name=__PROJECT__">—</b> のメンバーとして表示中</p>
+        </div>
+      </div>
+      <div class="bd-theme" role="group" aria-label="画面の色">
+        <span>画面の色</span>
+        <span class="bd-theme-btns">
+          <button type="button" data-theme="light" aria-pressed="true">白</button>
+          <button type="button" data-theme="dark" aria-pressed="false">黒</button>
+          <button type="button" data-theme="auto" aria-pressed="false">自動</button>
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <p class="bd-gate" data-gate="wait"><strong>確認しています</strong>MagicPod で、__PROJECT__ プロジェクトに参加しているかを確かめています。</p>
+  <div class="bd-gate" data-gate="connect" hidden><strong>MagicPod MCP サーバーとログインが必要です</strong>このダッシュボードは、MagicPod の __PROJECT__ プロジェクトに参加している人だけが見られます。次を確かめてから、ページを開き直してください。
+    <ul class="bd-gate-list">
+      <li><b>MagicPod MCP サーバーをまだ追加していない場合</b>：Claude に MagicPod MCP サーバーを追加してください。手順は「<a href="https://support.magic-pod.com/hc/ja/articles/62605396709273" target="_blank" rel="noopener">MagicPod MCPサーバーのセットアップ手順</a>」をご覧ください</li>
+      <li><b>追加しているのに表示されない場合</b>：MagicPod のログインが切れている可能性があります。Claude の「設定 → コネクタ」で MagicPod MCP サーバーをつなぎ直し、MagicPod にもう一度ログインしてください</li>
+    </ul>
+  </div>
+  <p class="bd-gate" data-gate="denied" hidden><strong>このプロジェクトには参加していません</strong>MagicPod の __PROJECT__ プロジェクトに参加している人だけが見られます。見る必要がある場合は、プロジェクトの管理者に参加を依頼してください。</p>
+
+
+  <div class="bd-page" data-gate="ok" hidden>
+    <section class="bd-head" id="summary">
+      <div class="bd-pick">
+        <label for="bd-week-pick">表示する週</label>
+        <select id="bd-week-pick" class="dash-select" data-draw="weekpick" data-source="w_summary" aria-label="表示する週"></select>
+      </div>
+      <div class="bd-week"><b data-draw="weeklabel" data-source="w_summary">—</b> の1週間（日曜〜土曜）<span class="bd-updated">最終更新：<b data-draw="updated" data-source="w_summary">—</b></span></div>
+    </section>
+
+    <section class="bd-result" id="result">
+      <div class="bd-card bd-hero">
+        <h3>テストの成功率<span class="bd-info" tabindex="0" role="button" aria-label="説明：テストを実行した回数で数えています（成功した実行 ÷ 成功・失敗・要確認の実行）"><span class="bd-info-i" aria-hidden="true">i</span><span class="bd-info-pop" role="tooltip">テストを実行した回数で数えています（成功した実行 ÷ 成功・失敗・要確認の実行）</span></span></h3>
+        <div class="bd-herorow">
+          <div>
+            <div class="bd-big bd-huge"><b data-draw="snum" data-source="w_summary" data-field="rate">—</b><span class="bd-unit">%</span></div>
+            <div class="bd-cmp"><span data-draw="scmp" data-source="w_summary" data-field="rate" data-prev="prev_rate" data-dir="up" data-unit="pt">—</span></div>
+            <div class="bd-counts">
+              <div><span class="bd-legend"><span><i class="bd-sw bd-sw-ok"></i>成功</span></span><b data-draw="snum" data-source="w_summary" data-field="runs_succeeded">—</b><span class="bd-unit">回</span></div>
+              <div><span class="bd-legend"><span><i class="bd-sw bd-sw-ng"></i>失敗</span></span><b data-draw="snum" data-source="w_summary" data-field="runs_failed">—</b><span class="bd-unit">回</span></div>
+              <div><span class="bd-legend"><span><i class="bd-sw bd-sw-rv"></i>要確認</span></span><b data-draw="snum" data-source="w_summary" data-field="runs_unresolved">—</b><span class="bd-unit">回</span></div>
+            </div>
+          </div>
+          <div class="bd-chart bd-donut" data-draw="donut" data-source="w_summary"></div>
+        </div>
+      </div>
+      <div class="bd-tiles">
+        <div class="bd-tile">
+          <h3>失敗したテスト</h3>
+          <div class="bd-big"><b data-draw="snum" data-source="w_summary" data-field="cases_failed">—</b><span class="bd-unit">件</span></div>
+          <div class="bd-cmp"><span data-draw="scmp" data-source="w_summary" data-field="cases_failed" data-prev="prev_cases_failed" data-dir="down" data-unit="件">—</span></div>
+        </div>
+        <div class="bd-tile">
+          <h3>不安定なテスト<span class="bd-info" tabindex="0" role="button" aria-label="説明：同じ週に、成功と失敗の両方があったテストケース"><span class="bd-info-i" aria-hidden="true">i</span><span class="bd-info-pop" role="tooltip">同じ週に、成功と失敗の両方があったテストケース</span></span></h3>
+          <div class="bd-big"><b data-draw="snum" data-source="w_summary" data-field="flaky">—</b><span class="bd-unit">件</span></div>
+          <div class="bd-cmp"><span data-draw="scmp" data-source="w_summary" data-field="flaky" data-prev="prev_flaky" data-dir="down" data-unit="件">—</span></div>
+        </div>
+        <div class="bd-tile bd-wide">
+          <h3>要確認のテスト<span class="bd-info" tabindex="0" role="button" aria-label="説明：その週の最後の結果が要確認のまま（MagicPod で承認・エラーとするを選んでいない）テストケース"><span class="bd-info-i" aria-hidden="true">i</span><span class="bd-info-pop" role="tooltip">その週の最後の結果が要確認のまま（MagicPod で承認・エラーとするを選んでいない）テストケース</span></span></h3>
+          <div class="bd-big"><b data-draw="snum" data-source="w_summary" data-field="unresolved_tests">—</b><span class="bd-unit">件</span></div>
+          <div class="bd-cmp"><span data-draw="scmp" data-source="w_summary" data-field="unresolved_tests" data-prev="prev_unresolved_tests" data-dir="down" data-unit="件">—</span></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="bd-card" id="failed">
+      <h3>失敗したテスト<span class="bd-info" tabindex="0" role="button" aria-label="説明：その週の最後の結果が失敗だったテストケース"><span class="bd-info-i" aria-hidden="true">i</span><span class="bd-info-pop" role="tooltip">その週の最後の結果が失敗だったテストケース</span></span></h3>
+      <div class="bd-tests" data-draw="testlist" data-source="w_tests" data-kind="failed">—</div>
+    </section>
+
+    <section class="bd-card" id="flaky">
+      <h3>不安定なテスト<span class="bd-info" tabindex="0" role="button" aria-label="説明：同じ週に、成功と失敗の両方があったテストケース"><span class="bd-info-i" aria-hidden="true">i</span><span class="bd-info-pop" role="tooltip">同じ週に、成功と失敗の両方があったテストケース</span></span></h3>
+      <div class="bd-tests" data-draw="testlist" data-source="w_tests" data-kind="flaky">—</div>
+    </section>
+
+    <section class="bd-card" id="review">
+      <h3>要確認のテスト<span class="bd-info" tabindex="0" role="button" aria-label="説明：その週の最後の結果が要確認のまま（MagicPod で承認・エラーとするを選んでいない）テストケース"><span class="bd-info-i" aria-hidden="true">i</span><span class="bd-info-pop" role="tooltip">その週の最後の結果が要確認のまま（MagicPod で承認・エラーとするを選んでいない）テストケース</span></span></h3>
+      <p class="bd-note">結果の画面で差分を確かめて、「承認」か「エラーとする」を選んでください。</p>
+      <div class="bd-tests" data-draw="testlist" data-source="w_tests" data-kind="unresolved">—</div>
+    </section>
+
+    <section class="bd-charts" id="trends">
+      <div class="bd-card">
+        <h3>テストの成功率の推移（8週）<span class="bd-info" tabindex="0" role="button" aria-label="説明：一括実行がなかった週と、記録を始める前の週は点が出ません"><span class="bd-info-i" aria-hidden="true">i</span><span class="bd-info-pop" role="tooltip">一括実行がなかった週と、記録を始める前の週は点が出ません</span></span></h3>
+        <div class="bd-chart" data-draw="ratechart" data-source="w_summary"></div>
+      </div>
+    </section>
+
+    <section class="bd-card" id="health-items">
+      <h3>ヘルススコアの推移と内訳（直近4週）</h3>
+      <div class="bd-chart" data-draw="healthchart" data-source="w_health"></div>
+    </section>
+
+    <section class="bd-card" id="daily">
+      <h3>曜日別の実行回数と成功率<span class="bd-info" tabindex="0" role="button" aria-label="説明：棒の高さ＝テストを実行した回数。下の数字は成功率"><span class="bd-info-i" aria-hidden="true">i</span><span class="bd-info-pop" role="tooltip">棒の高さ＝テストを実行した回数。下の数字は成功率</span></span></h3>
+      <div class="bd-legend"><span><i class="bd-sw bd-sw-ok"></i>成功</span><span><i class="bd-sw bd-sw-ng"></i>失敗</span><span><i class="bd-sw bd-sw-rv"></i>要確認</span></div>
+      <div class="bd-chart" data-draw="dailychart" data-source="w_daily"></div>
+    </section>
+
+    <footer class="bd-foot">
+      <p class="bd-note">データは MagicPod の一括実行・テスト実行・ヘルススコアから集計したものです。週は日曜〜土曜（日本時間）、ヘルススコアは MagicPod 側の集計（UTC）です。一括実行の一覧：<a data-draw="listlink" data-source="w_summary" data-field="batch_list_url" target="_blank" rel="noopener">—</a></p>
+    </footer>
+  </div>
+</div>
+
+</div>
+
+<script>
+  window.BD = {
+    project: '__PROJECT__',
+    num: (v) => (v === null || v === undefined || v === '') ? null : Number(v),
+    fmt: (v) => v == null ? '—' : (Number.isInteger(v) ? d3.format(',')(v) : d3.format('.1f')(v)),
+    md: (iso) => { const d = new Date(iso + 'T00:00:00Z'); return `${d.getUTCMonth() + 1}/${d.getUTCDate()}`; },
+    range: (iso) => { const e = new Date(iso + 'T00:00:00Z'); const s = new Date(e.getTime() - 6 * 864e5); return `${s.getUTCMonth() + 1}/${s.getUTCDate()}〜${e.getUTCMonth() + 1}/${e.getUTCDate()}`; },
+    rows: (id) => { const d = dash.data(id); return d.status === 'ok' && Array.isArray(d.data) ? d.data : null; },
+    weeks: () => { const r = window.BD.rows('w_summary'); return r ? r.slice().sort((a, b) => String(a.week_end).localeCompare(String(b.week_end))) : null; },
+    // 選んだ週の行（選んでいなければいちばん新しい週）
+    cur: () => { const w = window.BD.weeks(); if (!w || !w.length) return null; const p = dash.params().week; return (p && w.find((r) => r.week_end === p)) || w[w.length - 1]; },
+    // 印を、選んだ週の行に向ける
+    point: (el, key, val) => { if (val) el.setAttribute('data-where', key + '=' + val); else el.removeAttribute('data-where'); },
+    tip: (el) => { const t = document.createElement('div'); t.className = 'bd-tip'; t.hidden = true; el.appendChild(t); return t; },
+  };
+</script>
+
+<script>
+  dash.loader('projects', {
+    description: 'MagicPod の答え（1行に1プロジェクト）を、プロジェクトの表にする',
+    fn: ({ answer }) => {
+      let t = answer;
+      if (Array.isArray(t)) t = t.map((c) => (c && c.text) || '').join('\n');
+      if (t && typeof t === 'object') t = typeof t.result === 'string' ? t.result : (t.text ?? JSON.stringify(t));
+      if (typeof t !== 'string') throw new Error('MagicPod の答えを読めませんでした');
+      try { const j = JSON.parse(t); if (j && typeof j.result === 'string') t = j.result; } catch (e) { /* そのまま */ }
+      const rows = [];
+      for (const line of t.split('\n')) {
+        const s = line.trim();
+        if (!s.startsWith('{')) continue;
+        try {
+          const o = JSON.parse(s);
+          if (o && o.name) rows.push({ name: String(o.name), display_name: String(o.display_name || ''), platform: String(o.platform || '') });
+        } catch (e) { /* 読めない行は飛ばす */ }
+      }
+      if (!rows.length && !/Showing\s+0\s+project/.test(t)) throw new Error(t.slice(0, 300));
+      return { columns: ['name', 'display_name', 'platform'], rows };
+    },
+  });
+
+  // プロジェクトに参加しているかで、見せるものを切り替える
+  dash.onData(() => {
+    const p = dash.data('projects');
+    let state = 'wait';
+    // ok・読み込み中・参加していない以外（MCP サーバーなし・ログイン切れ・確認できない）は、どれも同じ案内（ページの側で見分けられないため）
+    if (p.status === 'ok') state = (Array.isArray(p.data) && p.data.some((r) => r.name === window.BD.project)) ? 'ok' : 'denied';
+    else if (p.status !== 'loading') state = 'connect';
+    document.querySelectorAll('[data-gate]').forEach((n) => { n.hidden = n.dataset.gate !== state; });
+    const cur = window.BD.cur(), numbersOnly = !!cur && cur.data_scope === 'numbers';
+    ['failed', 'flaky', 'review'].forEach((id) => { const s = document.getElementById(id); if (s) s.hidden = numbersOnly; });
+  });
+
+</script>
+
+<script>
+  const B = window.BD;
+
+  dash.draw('weekpick', (sel) => {
+    const w = B.weeks() || [];
+    const list = w.slice().reverse();
+    sel.replaceChildren(...list.map((r, i) => new Option(B.range(r.week_end) + (i === 0 ? '（最新）' : ''), i === 0 ? '' : r.week_end)));
+    sel.value = dash.params().week ?? '';
+    if (sel.selectedIndex < 0) sel.value = '';
+    sel.onchange = () => dash.setParams({ week: sel.value || null });
+  });
+  dash.draw('proj', (el) => { const r = (B.rows('projects') || []).find((x) => x.name === B.project); el.textContent = r ? r.name : '—'; });
+  dash.draw('weeklabel', (el) => { const r = B.cur(); el.textContent = r ? B.range(r.week_end) : '—'; });
+  dash.draw('updated', (el) => {
+    const r = B.cur(); const g = r && r.generated_at ? new Date(r.generated_at) : null;
+    const j = g && !isNaN(g) ? new Date(g.getTime() + 9 * 36e5) : null;
+    el.textContent = j ? `${j.getUTCMonth() + 1}/${j.getUTCDate()}（${'日月火水木金土'[j.getUTCDay()]}）${j.getUTCHours()}:${String(j.getUTCMinutes()).padStart(2, '0')}` : '—';
+  });
+  dash.draw('snum', (el) => { const r = B.cur(); B.point(el, 'week_end', r && r.week_end); el.textContent = r ? B.fmt(B.num(r[el.dataset.field])) : '—'; });
+  // 先週比（よい向きは緑、悪い向きは赤）
+  dash.draw('scmp', (el) => {
+    const r = B.cur(); B.point(el, 'week_end', r && r.week_end);
+    el.className = '';
+    if (!r) { el.textContent = '—'; return; }
+    const c = B.num(r[el.dataset.field]), p = B.num(r[el.dataset.prev]);
+    if (c == null || p == null) { el.textContent = '先週と比べられません'; return; }
+    const d = Math.round((c - p) * 10) / 10;
+    if (d === 0) { el.textContent = '先週と同じ'; return; }
+    const good = (d > 0) === (el.dataset.dir === 'up');
+    el.className = good ? 'bd-good' : 'bd-bad';
+    el.textContent = `${d > 0 ? '+' : '−'}${B.fmt(Math.abs(d))}${el.dataset.unit}（先週比）`;
+  });
+  dash.draw('listlink', (el) => { const r = B.cur(); B.point(el, 'week_end', r && r.week_end); el.textContent = r ? r.batch_list_url : '—'; if (r) el.href = r.batch_list_url; });
+
+  // 成功と失敗のドーナツ（カーソルで件数）
+  dash.draw('donut', (el) => {
+    el.replaceChildren();
+    const r = B.cur(); if (!r) return;
+    const ok = B.num(r.runs_succeeded) || 0, ng = B.num(r.runs_failed) || 0, rv = B.num(r.runs_unresolved) || 0, size = 180, rad = size / 2;
+    const all = ok + ng + rv;
+    const svg = d3.select(el).append('svg').attr('class', 'bd-svg').attr('width', '100%').attr('viewBox', `0 0 ${size} ${size}`).attr('role', 'img').attr('aria-label', `成功 ${ok}回・失敗 ${ng}回・要確認 ${rv}回`);
+    const g = svg.append('g').attr('transform', `translate(${rad},${rad})`);
+    const tip = B.tip(el);
+    const parts = all ? [{ k: '成功', v: ok, c: 'var(--bd-brand)' }, { k: '失敗', v: ng, c: 'var(--color-bad)' }, { k: '要確認', v: rv, c: 'var(--bd-review)' }].filter((x) => x.v) : [{ k: 'なし', v: 1, c: 'var(--color-border-line)' }];
+    const arcs = d3.pie().sort(null).value((d) => d.v)(parts);
+    g.selectAll('path').data(arcs).join('path').attr('d', d3.arc().innerRadius(rad * 0.62).outerRadius(rad - 2)).style('fill', (d) => d.data.c)
+      .style('stroke', 'var(--color-panel)').style('stroke-width', 2)
+      .on('pointermove', (ev, d) => { if (!all) return; const [x, y] = d3.pointer(ev, el); tip.hidden = false; tip.innerHTML = ''; tip.append(`${d.data.k} ${d.data.v}回`); const s = document.createElement('span'); s.textContent = `${Math.round(d.data.v / all * 1000) / 10}%`; tip.appendChild(s); tip.style.left = Math.min(x + 12, el.clientWidth - 120) + 'px'; tip.style.top = (y + 12) + 'px'; })
+      .on('pointerleave', () => { tip.hidden = true; });
+    g.append('text').attr('text-anchor', 'middle').attr('dy', '-0.2em').text('テストの実行');
+    g.append('text').attr('text-anchor', 'middle').attr('dy', '1.2em').style('font-size', '18px').style('font-weight', 700).style('fill', 'var(--color-fg)').text(`${all}回`);
+  });
+
+  // 失敗・不安定なテストの一覧（選んだ週の行）
+  const testRows = (kind) => { const r = B.cur(), t = B.rows('w_tests'); if (!r || !t) return null; return t.filter((x) => x.week_end === r.week_end && x.kind === kind).sort((a, b) => kind === 'unresolved' ? B.num(b.unresolved) - B.num(a.unresolved) : B.num(b.failed) - B.num(a.failed)); };
+  const link = (parent, text, href) => { if (!href) { parent.append(text); return; } const a = document.createElement('a'); a.href = href; a.target = '_blank'; a.rel = 'noopener'; a.textContent = text; parent.appendChild(a); };
+  dash.draw('testlist', (el) => {
+    el.replaceChildren();
+    const kind = el.dataset.kind, d = dash.data('w_tests');
+    if (d.status !== 'ok') { el.textContent = d.status === 'loading' ? '読み込み中…' : '一覧を読み込めませんでした'; return; }
+    const rows = testRows(kind);
+    if (!rows) { el.textContent = '—'; return; }
+    if (!rows.length) { const p = document.createElement('p'); p.className = 'bd-note'; p.textContent = kind === 'failed' ? 'この週、失敗したテストはありませんでした。' : kind === 'unresolved' ? 'この週、要確認のまま残っているテストはありません。' : 'この週、不安定なテストはありませんでした。'; el.appendChild(p); return; }
+    const wrap = document.createElement('div'); wrap.className = 'bd-tablewrap';
+    const t = document.createElement('table'); t.className = 'bd-list';
+    const review = kind === 'unresolved';  // 要確認：AI 分析の列はない
+    const head = kind === 'failed' ? ['テストケース', '失敗', '実行', 'AI 分析', '結果'] : review ? ['テストケース', '要確認', '実行', '結果'] : ['テストケース', '成功', '失敗', 'AI 分析', '結果'];
+    const thr = document.createElement('tr');
+    head.forEach((h, i) => { const th = document.createElement('th'); th.textContent = h; if (i === 1 || i === 2) th.className = 'bd-num'; thr.appendChild(th); });
+    const thead = document.createElement('thead'); thead.appendChild(thr); t.appendChild(thead);
+    const tb = document.createElement('tbody');
+    rows.forEach((x) => {
+      const tr = document.createElement('tr'); tr.dataset.key = x.id;
+      const name = document.createElement('td'); name.className = 'bd-wrap';
+      link(name, `#${x.number} ${x.name}`, x.case_url);
+      if (x.new === true || x.new === 'true') { const n = document.createElement('span'); n.className = 'bd-new'; n.textContent = 'new'; name.appendChild(n); }
+      tr.appendChild(name);
+      (kind === 'failed' ? [x.failed, x.runs] : review ? [x.unresolved, x.runs] : [x.succeeded, x.failed]).forEach((v) => { const td = document.createElement('td'); td.className = 'bd-num'; td.textContent = B.fmt(B.num(v)); tr.appendChild(td); });
+      if (!review) { const why = document.createElement('td'); why.className = 'bd-wrap bd-why'; why.textContent = x.why ? x.why : (x.why === '' ? 'AI失敗分析がありません' : '—'); tr.appendChild(why); }
+      const res = document.createElement('td'); res.style.whiteSpace = 'nowrap'; link(res, '結果を開く', review ? x.review_url : x.report_url); tr.appendChild(res);
+      tb.appendChild(tr);
+    });
+    t.appendChild(tb); wrap.appendChild(t); el.appendChild(wrap);
+  });
+
+  // 成功率の推移（選んだ週までの8週。1本の線、点にカーソルで値）
+  dash.draw('ratechart', (el) => {
+    el.replaceChildren();
+    const w = B.weeks(), r = B.cur(); if (!w || !r) return;
+    const end = new Date(r.week_end + 'T00:00:00Z');
+    const pts = d3.range(7, -1, -1).map((j) => { const d = new Date(end.getTime() - j * 7 * 864e5).toISOString().slice(0, 10); const row = w.find((x) => x.week_end === d); return { d, v: row && B.num(row.batch_runs) ? B.num(row.rate) : null }; });
+    const W = Math.max(280, el.clientWidth), H = 200, m = { l: 40, r: 16, t: 12, b: 28 };
+    const x = d3.scalePoint().domain(pts.map((p) => p.d)).range([m.l, W - m.r]).padding(0.3), y = d3.scaleLinear().domain([0, 100]).range([H - m.b, m.t]);
+    const svg = d3.select(el).append('svg').attr('class', 'bd-svg').attr('width', '100%').attr('viewBox', `0 0 ${W} ${H}`).attr('role', 'img').attr('aria-label', 'テストの成功率の推移（8週）');
+    svg.append('g').selectAll('line').data([0, 50, 100]).join('line').attr('x1', m.l).attr('x2', W - m.r).attr('y1', y).attr('y2', y).style('stroke', 'var(--cds-chart-grid)');
+    svg.append('g').selectAll('text').data([0, 50, 100]).join('text').attr('x', m.l - 6).attr('y', (v) => y(v) + 4).attr('text-anchor', 'end').text((v) => v + '%');
+    svg.append('g').selectAll('text').data(pts).join('text').attr('x', (p) => x(p.d)).attr('y', H - 8).attr('text-anchor', 'middle').text((p) => B.md(p.d));
+    const line = d3.line().defined((p) => p.v != null).x((p) => x(p.d)).y((p) => y(p.v));
+    svg.append('path').datum(pts).attr('d', line).style('fill', 'none').style('stroke', `var(--bd-series-1, ${dash.colors[0]})`).style('stroke-width', 2);
+    const tip = B.tip(el);
+    svg.append('g').selectAll('circle').data(pts.filter((p) => p.v != null)).join('circle').attr('cx', (p) => x(p.d)).attr('cy', (p) => y(p.v)).attr('r', 4).style('fill', `var(--bd-series-1, ${dash.colors[0]})`)
+      .on('pointermove', (ev, p) => { const [px, py] = d3.pointer(ev, el); tip.hidden = false; tip.textContent = `${B.range(p.d)}：${B.fmt(p.v)}%`; tip.style.left = Math.min(px + 12, el.clientWidth - 160) + 'px'; tip.style.top = (py + 12) + 'px'; })
+      .on('pointerleave', () => { tip.hidden = true; });
+  });
+
+  // ヘルススコアの推移と内訳（左：週ごとの縦の積み上げ棒、右：選んだ週の項目の点数と改善の目安）
+  dash.draw('healthchart', (el) => {
+    el.replaceChildren();
+    const r = B.cur(), h = B.rows('w_health'); if (!r || !h) return;
+    const end = new Date(r.week_end + 'T00:00:00Z');
+    const weeks = d3.range(3, -1, -1).map((j) => new Date(end.getTime() - j * 7 * 864e5).toISOString().slice(0, 10));
+    const items = Array.from(d3.group(h, (x) => x.item), ([item, rows]) => ({ item, order: B.num(rows[0].order), max: B.num(rows[0].max) })).sort((a, b) => a.order - b.order);
+    if (!items.length) { el.textContent = 'ヘルススコアの記録がありません'; return; }
+    const color = (i) => `var(--bd-series-${(i % 7) + 1}, ${dash.colors[i % dash.colors.length]})`;  // 黒のときだけ --bd-series-* を使う（白は今のまま）
+    const val = (it, d) => { const v = h.find((x) => x.item === it.item && x.week_end === d); return v ? B.num(v.value) || 0 : null; };
+    const totals = weeks.map((d) => d3.sum(items, (it) => val(it, d) || 0));
+    const top = Math.min(100, Math.max(40, Math.ceil((d3.max(totals) + 10) / 10) * 10));
+    const split = document.createElement('div'); split.className = 'bd-hsplit'; el.appendChild(split);
+    const left = document.createElement('div'), right = document.createElement('div'); split.append(left, right);
+    const W = Math.max(260, left.clientWidth || 320), H = 300, m = { l: 32, r: 8, t: 24, b: 28 };
+    const x = d3.scaleBand().domain(weeks).range([m.l, W - m.r]).padding(0.4), y = d3.scaleLinear().domain([0, top]).range([H - m.b, m.t]);
+    const svg = d3.select(left).append('svg').attr('class', 'bd-svg').attr('width', '100%').attr('viewBox', `0 0 ${W} ${H}`).attr('role', 'img').attr('aria-label', 'ヘルススコアの推移と内訳（直近4週）');
+    const ticks = y.ticks(4);
+    svg.append('g').selectAll('line').data(ticks).join('line').attr('x1', m.l).attr('x2', W - m.r).attr('y1', y).attr('y2', y).style('stroke', 'var(--cds-chart-grid)');
+    svg.append('g').selectAll('text').data(ticks).join('text').attr('x', m.l - 6).attr('y', (v) => y(v) + 4).attr('text-anchor', 'end').text((v) => v);
+    const tip = B.tip(left);
+    weeks.forEach((d, wi) => {
+      const g = svg.append('g'); let acc = 0, any = false;
+      // 一覧の1番目がいちばん上に来るように、最後の項目から下に積む
+      items.map((it, i) => [it, i]).reverse().forEach(([it, i]) => {
+        const v = val(it, d); if (v == null) return; any = true; const y0 = acc; acc += v;
+        g.append('rect').attr('x', x(d)).attr('width', x.bandwidth()).attr('y', y(acc)).attr('height', Math.max(0, y(y0) - y(acc) - (v ? 1 : 0))).style('fill', color(i))
+          .on('pointermove', (ev) => { const [px, py] = d3.pointer(ev, left); tip.hidden = false; tip.textContent = `${B.range(d)}　${it.item}：${B.fmt(v)} / ${B.fmt(it.max)}`; tip.style.left = Math.min(px + 12, left.clientWidth - 240) + 'px'; tip.style.top = (py + 12) + 'px'; })
+          .on('pointerleave', () => { tip.hidden = true; });
+      });
+      const sc = h.find((v) => v.week_end === d);
+      g.append('text').attr('x', x(d) + x.bandwidth() / 2).attr('y', any ? y(acc) - 6 : y(0) - 6).attr('text-anchor', 'middle').style('font-weight', 700).style('fill', 'var(--color-fg)').text(any ? (sc && sc.score != null ? sc.score : Math.round(acc)) : '記録なし');
+      g.append('text').attr('x', x(d) + x.bandwidth() / 2).attr('y', H - 8).attr('text-anchor', 'middle').style('font-weight', d === r.week_end ? 700 : 400).text(B.md(d) + 'の週');
+    });
+    const cap = document.createElement('p'); cap.className = 'bd-note'; cap.textContent = `${B.range(r.week_end)}の項目（点数 / 満点）と改善の目安`; right.appendChild(cap);
+    const ul = document.createElement('ul'); ul.className = 'bd-hlist';
+    items.forEach((it, i) => {
+      const row = h.find((v) => v.item === it.item && v.week_end === r.week_end);
+      const li = document.createElement('li');
+      const sw = document.createElement('i'); sw.className = 'bd-sw'; sw.style.background = color(i);
+      const nm = document.createElement('span'); nm.textContent = it.item;
+      const v = document.createElement('span'); v.className = 'bd-hv'; v.textContent = row ? `${B.fmt(B.num(row.value))} / ${B.fmt(it.max)}` : '記録なし';
+      li.append(sw, nm, v);
+      if (row) { const hn = document.createElement('span'); hn.className = 'bd-hhint2'; const full = B.num(row.value) >= it.max; if (full) hn.classList.add('bd-hfull'); hn.textContent = full ? '満点' : (row.hint || ''); if (hn.textContent) li.appendChild(hn); }
+      ul.appendChild(li);
+    });
+    right.appendChild(ul);
+  });
+
+  // 曜日別（テストを実行した回数。下の行に成功率）
+  dash.draw('dailychart', (el) => {
+    el.replaceChildren();
+    const r = B.cur(), dd = B.rows('w_daily'); if (!r || !dd) return;
+    const days = dd.filter((x) => x.week_end === r.week_end).sort((a, b) => String(a.date).localeCompare(String(b.date)));
+    const W = Math.max(280, el.clientWidth), H = 220, m = { l: 36, r: 8, t: 20, b: 48 };
+    const ok_ = (d) => B.num(d.runs_succeeded) || 0, ng_ = (d) => B.num(d.runs_failed) || 0, rv_ = (d) => B.num(d.runs_unresolved) || 0;
+    const tot = (d) => ok_(d) + ng_(d) + rv_(d);
+    const max = Math.max(5, d3.max(days, tot) || 0);
+    const x = d3.scaleBand().domain(days.map((d) => d.date)).range([m.l, W - m.r]).padding(0.45), y = d3.scaleLinear().domain([0, max]).nice().range([H - m.b, m.t]);
+    const svg = d3.select(el).append('svg').attr('class', 'bd-svg').attr('width', '100%').attr('viewBox', `0 0 ${W} ${H}`).attr('role', 'img').attr('aria-label', '曜日別の成功・失敗したテストの実行の回数');
+    svg.append('g').selectAll('line').data(y.ticks(3)).join('line').attr('x1', m.l).attr('x2', W - m.r).attr('y1', y).attr('y2', y).style('stroke', 'var(--cds-chart-grid)');
+    svg.append('g').selectAll('text').data(y.ticks(3)).join('text').attr('x', m.l - 6).attr('y', (v) => y(v) + 4).attr('text-anchor', 'end').text((v) => v);
+    const tip = B.tip(el);
+    const g = svg.append('g').selectAll('g').data(days).join('g');
+    g.append('rect').attr('x', (d) => x(d.date)).attr('width', x.bandwidth()).attr('y', (d) => y(B.num(d.runs_succeeded) || 0)).attr('height', (d) => y(0) - y(B.num(d.runs_succeeded) || 0)).style('fill', 'var(--bd-brand)');
+    // 下から 成功 → 失敗 → 要確認 の順に積む（境目は 2px あける）
+    g.append('rect').attr('x', (d) => x(d.date)).attr('width', x.bandwidth()).attr('y', (d) => y(ok_(d) + ng_(d)) - ((ng_(d) && ok_(d)) ? 2 : 0)).attr('height', (d) => y(0) - y(ng_(d))).style('fill', 'var(--color-bad)');
+    g.append('rect').attr('x', (d) => x(d.date)).attr('width', x.bandwidth()).attr('y', (d) => y(tot(d)) - ((rv_(d) && ok_(d) + ng_(d)) ? 4 : 0)).attr('height', (d) => y(0) - y(rv_(d))).style('fill', 'var(--bd-review)');
+    g.append('text').attr('x', (d) => x(d.date) + x.bandwidth() / 2).attr('y', H - m.b + 16).attr('text-anchor', 'middle').text((d) => d.weekday);
+    g.append('text').attr('x', (d) => x(d.date) + x.bandwidth() / 2).attr('y', H - 8).attr('text-anchor', 'middle').style('font-weight', 700).style('fill', 'var(--color-fg)').text((d) => tot(d) ? Math.round(1000 * (B.num(d.runs_succeeded) || 0) / tot(d)) / 10 + '%' : '―');
+    g.append('rect').attr('x', (d) => x(d.date) - 4).attr('width', x.bandwidth() + 8).attr('y', m.t).attr('height', H - m.b - m.t).style('fill', 'transparent')
+      .on('pointermove', (ev, d) => { const [px, py] = d3.pointer(ev, el); tip.hidden = false; tip.textContent = `${B.md(d.date)}（${d.weekday}）成功 ${ok_(d)}回・失敗 ${ng_(d)}回${rv_(d) ? `・要確認 ${rv_(d)}回` : ''}`; tip.style.left = Math.min(px + 12, el.clientWidth - 220) + 'px'; tip.style.top = (py + 12) + 'px'; })
+      .on('pointerleave', () => { tip.hidden = true; });
+  });
+</script>
+
+
+<script>
+  // 画面の色：白（既定）／黒／自動（見る人の Claude の表示設定に合わせる）
+  document.querySelectorAll('.bd-theme button').forEach((b) => {
+    b.addEventListener('click', () => dash.setParams({ theme: b.dataset.theme === 'light' ? null : b.dataset.theme }));
+  });
+  dash.onData(() => {
+    const th = dash.params().theme || 'light';
+    document.querySelectorAll('.bd-shell').forEach((s) => {
+      s.classList.toggle('bd-dark', th === 'dark');
+      s.classList.toggle('bd-auto', th === 'auto');
+    });
+    document.querySelectorAll('.bd-theme button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.theme === th)));
+  });
+</script>
+
