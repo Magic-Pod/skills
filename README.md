@@ -24,8 +24,7 @@ The skills describe how to create, review, and maintain tests in MagicPod. AI ag
 | `magicpod-test-speedup` | Reads the run logs to find the steps that take the most time, and suggests changes in a table, using the command names from the MagicPod command list. If you agree, it applies the changes and checks how much time they save |
 | `magicpod-health-score` | Checks your project's health score and suggests what to do, in order of priority, to reach green or stay green. For new projects, it also plans the first 3 months |
 | `magicpod-to-redmine` | Files the failed tests in a batch run as Redmine issues. If an open issue for the same test already exists, it adds a note instead of creating a new one. For Redmine setup and settings, see [docs/magicpod-to-redmine.md](docs/magicpod-to-redmine.md) (Japanese) |
-| `magicpod-batch-run-excel` | Gets the results of a batch run from the MagicPod MCP Server and puts them in one Excel file and PDF: a list of all test cases, and for each test case the steps as run, screenshots, and errors. It can also make a report every day for new batch runs (Mac only) |
-| `magicpod-pdf-to-excel` | Combines the test report PDFs of a batch run (one PDF per test case, exported from the MagicPod screen) into one Excel file and one PDF with a list of all test cases. Test report export is an Enterprise plan feature (Mac only, needs Python 3) |
+| `magicpod-batch-run-excel` | Puts the results of a batch run into one Excel file and PDF: a list of all test cases, and for each test case the steps as run, screenshots, and errors. It gets the data from the MagicPod MCP Server, or reads the test report PDFs exported from the MagicPod screen (an Enterprise plan feature, needs Python 3). It can also make a report every day for new batch runs (Mac only) |
 | `magicpod-test-report` | Saves your batch run results as a record on your computer and makes daily and weekly reports from it: a summary image to post to Slack each business day, and a weekly summary image and dashboard with the success rate, failed, flaky, and unresolved tests, and the health score breakdown (Mac only, needs Chrome or Edge) |
 
 ### Requirements
@@ -131,8 +130,7 @@ This repository does not accept issues. For questions or requests, please use th
 | `magicpod-test-speedup` | 実行ログから時間がかかっているステップと原因を見つけ、MagicPod のコマンド一覧の名前で改善案を表にまとめます。了承すれば修正を適用し、どれだけ短くなったかを確かめます |
 | `magicpod-health-score` | プロジェクトのヘルススコアを確認し、グリーンに上げる・保つための改善策を優先順位つきで提案します。導入したばかりなら、最初の3か月の進め方も設計します |
 | `magicpod-to-redmine` | 一括実行で失敗したテストを Redmine のチケットとして起票します。同じテストの未完了チケットがあれば、新しく作らずに注記として追記します。Redmine 側の準備や設定は [docs/magicpod-to-redmine.md](docs/magicpod-to-redmine.md) を参照してください |
-| `magicpod-batch-run-excel` | 一括実行の結果を MagicPod MCP Server から取得し、全テストケースの一覧と、テストケースごとの実行した手順・画面キャプチャ・エラーを、1つの Excel と PDF にまとめます。新しい一括実行を毎日レポートにすることもできます（Mac のみ） |
-| `magicpod-pdf-to-excel` | MagicPod の画面から出力した一括実行のテストレポート（テストケースごとの PDF）を、全テストケースの一覧付きの1つの Excel と PDF にまとめます。テストレポートの出力はエンタープライズプランの機能です（Mac のみ。Python 3 が必要） |
+| `magicpod-batch-run-excel` | 一括実行の結果を、全テストケースの一覧と、テストケースごとの実行した手順・画面キャプチャ・エラーにして、1つの Excel と PDF にまとめます。データは MagicPod MCP Server から取るか、MagicPod の画面から出力したテストレポートの PDF（エンタープライズプランの機能。Python 3 が必要）から読みます。新しい一括実行を毎日レポートにすることもできます（Mac のみ） |
 | `magicpod-test-report` | 一括実行の結果をパソコンに記録としてため、デイリーと週次のレポートを作ります。営業日ごとに Slack に送るサマリー画像と、成功率・失敗・不安定・要確認のテスト・ヘルススコアの内訳をまとめた週次のサマリー画像とダッシュボードです（Mac のみ。Chrome か Edge が必要） |
 
 ### 前提

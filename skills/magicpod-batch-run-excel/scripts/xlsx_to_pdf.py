@@ -6,9 +6,6 @@ xlsx -> HTML（シートごとに改ページ。セルの値・色・太字・�
 - 失敗した手順のエラーは、PDF では最初の1行だけ（全文は Excel に残る）
 - 手順の表の最後に続く空行は、PDF では出さない（空行だけのページを作らないため）
 使い方: ~/.magicpod-excel/bin/python -I xlsx_to_pdf.py <in.xlsx> <out.pdf>
-
-このファイルは magicpod-batch-run-excel と magicpod-pdf-to-excel の両方の scripts/ に同じ中身で入っている。
-直すときは両方を同じように直す（scripts/check-shared-scripts.sh が違いを見つける）。
 """
 import base64, html, os, re, shutil, subprocess, sys, tempfile
 from pathlib import Path
