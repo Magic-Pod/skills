@@ -9,13 +9,11 @@ set -uo pipefail
 cd "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/.."
 
 # 同じ中身にするファイルの組（スペース区切り）
-PAIRS=(
-  "skills/magicpod-batch-run-excel/scripts/report_xlsx.py skills/magicpod-pdf-to-excel/scripts/report_xlsx.py"
-  "skills/magicpod-batch-run-excel/scripts/xlsx_to_pdf.py skills/magicpod-pdf-to-excel/scripts/xlsx_to_pdf.py"
-)
+# 今は共通のスクリプトはない。増えたら "<スキルAのファイル> <スキルBのファイル>" の形で足す
+PAIRS=()
 
 FAILED=0
-for pair in "${PAIRS[@]}"; do
+for pair in ${PAIRS[@]+"${PAIRS[@]}"}; do
   read -r a b <<<"$pair"
   if [ ! -f "$a" ] || [ ! -f "$b" ]; then
     echo "見つからないファイルがあります: $a / $b" >&2

@@ -1,16 +1,20 @@
 ---
 name: magicpod-batch-run-excel
-description: Collects the results of a MagicPod batch run (each test case's result, the steps as run, screenshots, and failures) from the MagicPod MCP Server into one Excel file and PDF. Steps come from the run log, so they match what was run even if the test case changed later. Japanese or English. Mac only. By default it needs no installs (bash, awk, and zip only). An auto mode reports new batch runs once a day. Use when asked, for example, "export this batch run to Excel" or "make a report of our batch runs every day". If you have test report PDFs from the MagicPod screen, use magicpod-pdf-to-excel instead. / MagicPod の一括実行の結果（テストケースごとの結果・実行したときの手順・画面キャプチャ・失敗の内容）を MagicPod MCP サーバーから取得し、1つの Excel と PDF にまとめる。手順はテスト実行ログから作るため、実行後にテストケースを編集しても実行したときの手順が残る。日本語・英語を選べる。Mac 専用。Python なし版（bash・awk・zip だけ。インストール不要）が基本。新しく終わった一括実行を毎日1回レポートにする「自動モード」もある。「一括実行の結果を Excel にして」「一括実行の結果を毎日レポートにして」などで使う。画面から出力したテストレポート（PDF）があるときは magicpod-pdf-to-excel を使う。
+description: Puts the results of a MagicPod batch run into one Excel file and PDF, with a list of all test cases and, for each test case, the result, the steps as run, screenshots, and failures. It gets the data from the MagicPod MCP Server (steps come from the run log, so they match what was run even if the test case changed later), or reads the test report PDFs exported from the MagicPod screen (Enterprise plan, needs Python 3). Japanese or English. Mac only. An auto mode reports new batch runs once a day. Use when asked, for example, "export this batch run to Excel", "turn these test report PDFs into Excel", or "make a report of our batch runs every day". / MagicPod の一括実行の結果を、1つの Excel と PDF にまとめる（全テストケースの一覧と、テストケースごとの結果・実行したときの手順・画面キャプチャ・失敗の内容）。データは MagicPod MCP サーバーから取る（手順はテスト実行ログから作るため、実行後にテストケースを編集しても実行したときの手順が残る）か、MagicPod の画面から出力したテストレポートの PDF（エンタープライズプラン。Python 3 が必要）を読む。日本語・英語を選べる。Mac 専用。新しく終わった一括実行を毎日1回レポートにする「自動モード」もある。「一括実行の結果を Excel にして」「テストレポートの PDF を Excel にして」「一括実行の結果を毎日レポートにして」などで使う。
 license: MIT
 ---
 
 # 一括実行の結果を Excel・PDF にする
 
 一括実行1回分を、1つの Excel（と、それを変換した PDF）にする。
+- データの取り方は2つ。ふだんは **MagicPod MCP サーバーから取る**（このファイルの手順）。MagicPod の画面から出力した**テストレポートの PDF（zip）から作る**こともできる（`references/from-pdf.md`）
 - 「一覧」シート：全テストケースの結果・時間・MagicPod へのリンク
 - テストケースごとのシート：見出し（実行時間・URL）と「番号｜画面キャプチャ｜手順｜エラー」の表。失敗した手順の行は赤
 - 手順は**テスト実行ログ（test_run_log）**から作る。ログには、実行した手順が番号付きで残る（例：`[3.2] click([お問い合わせ], {})`）。実行後にテストケースを編集しても、ログは変わらない。「ブラウザを開く」の行や、共有ステップの中の手順も入る
 - 手順の文言・番号・並び方は、MagicPod の公式 PDF レポート（エンタープライズプラン）に合わせている
+
+## テストレポートの PDF から作るとき
+テストレポートの PDF・zip（`report_<プロジェクト>_batch_run_<番号>.zip` など）を渡されたとき、「テストレポートの PDF を Excel にして」と頼まれたときは、`references/from-pdf.md` を読んでその手順で作る。MagicPod MCP サーバーは使わないので、下の「最初に必ず行うこと」の1〜4と、このファイルの手順は行わない（Windows のパソコンなら、最初に「Mac 向けのため、一部正しく動かない可能性があります」と伝えることは同じ）。どちらから作るか分からないときは、ユーザーに聞く。
 
 ## 最初に必ず行うこと（毎回・この順番で。飛ばさない）
 1. **MagicPod MCP サーバーにつながっているかを確かめる**：MagicPod MCP サーバー（リモート版）の `list_organizations` を呼ぶ。道具が見つからない・ログインを求められる・エラーになるときは、ここで止まる。「MagicPod MCP サーバーにつながっていません」と伝え、下の「対応環境」と `references/environment.md`（AI ツールごとの追加のしかた）にある追加・ログインのしかたを案内する。つながるまで次に進まない
@@ -28,6 +32,7 @@ license: MIT
 | PDF にするとき | Google Chrome か Microsoft Edge（見つからないときは、PDF の代わりに HTML を残す。ブラウザで開いて印刷すれば PDF になる） |
 | AI ツール | パソコンでコマンドを実行でき、スキルと MCP サーバーを使えるもの（Claude Code・ChatGPT の Codex・Antigravity。違いは `references/environment.md`） |
 | MagicPod | リモート版の MagicPod MCP サーバー（`https://app.magicpod.com/mcp`）を追加してログイン（ヘルプ「[MagicPod MCPサーバーのセットアップ手順](https://support.magic-pod.com/hc/ja/articles/62605396709273)」）。従来の MCP サーバー（API トークンで動かすローカル版。`API-…` という名前の道具）はサポートが終了しているため対象外。組織で生成AI機能が有効になっていること。ChatGPT はプランによっては MagicPod MCP サーバーを使えない |
+| テストレポートの PDF から作るとき | Python 3 と PyMuPDF・openpyxl・Pillow が要る（`references/from-pdf.md` の「準備」）。MagicPod MCP サーバーは要らない |
 - Linux は試していない（対象外）
 
 ### AI ツールごとの違い
@@ -43,7 +48,7 @@ AI ツール（Claude Code・ChatGPT の Codex・Antigravity）ごとの違い�
 - Windows は対象外（検証が終わっていない。`references/environment.md`）。Linux は試していない（対象外）
 - 引数のある共有ステップの引数名（例 `ClickTarget: Home`）は、`cases/<キー>.steps.json` に `params`・`step_param_names` が入っているときだけ出る（無いときは値 `Home` だけ）
 - 言い換えの表にないコマンドは、`コマンド <コマンド名>：<引数>`（英語は `<words>: <引数>`）の形で出る。手順5で正しい文言に直せる
-- AI による要約は出さない
+- AI による要約は出さない（テストレポートの PDF から作るときは、PDF に書かれた要約が入る）
 - 画面キャプチャのダウンロード URL は10分で切れる（テスト実行ごとに取ってすぐ保存する）
 
 ## 前提
