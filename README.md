@@ -53,7 +53,7 @@ References:
 
 Skills require a paid Claude plan.
 
-#### Other agents (Cursor, Codex, etc.)
+#### Other agents (Codex, Grok Build (formerly Cursor), etc.)
 
 ```bash
 npx skills add Magic-Pod/skills
@@ -86,7 +86,7 @@ To get updates automatically, turn on auto-update for the `magicpod` marketplace
 
 In **Customize > Plugins**, open the "…" menu of the "MagicPod Skills" plugin and choose **Check for updates**. If an update is available, click **Update**.
 
-#### Other agents (Cursor, Codex, etc.)
+#### Other agents (Codex, Grok Build (formerly Cursor), etc.)
 
 ```bash
 npx skills update
@@ -159,7 +159,7 @@ This repository does not accept issues. For questions or requests, please use th
 
 スキルの利用には Claude の有料プランが必要です。
 
-#### その他のエージェント（Cursor、Codex など）
+#### その他のエージェント（Codex、Grok Build（旧Cursor）など）
 
 ```bash
 npx skills add Magic-Pod/skills
@@ -192,7 +192,7 @@ claude plugin update magicpod-skills@magicpod
 
 **カスタマイズ > プラグイン** で「MagicPod Skills」プラグインの「…」メニューを開き、**アップデートを確認** を選びます。アップデートがあれば **更新** を押します。
 
-#### その他のエージェント（Cursor、Codex など）
+#### その他のエージェント（Codex、Grok Build（旧Cursor）など）
 
 ```bash
 npx skills update
