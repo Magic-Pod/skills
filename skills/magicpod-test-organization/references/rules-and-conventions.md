@@ -72,7 +72,7 @@ MagicPod の一括実行の仕様（ヘルプ「特定のテストケースの�
 
 ### AI エージェントに常に読ませる
 
-書き出したあと、次の1行を `AGENTS.md`（Codex、Cursor など）と `CLAUDE.md`（Claude Code）に入れるかを聞く。ファイルがなければ作るかを聞く。承認なしに書き込まない。
+書き出したあと、次の1行を `AGENTS.md`（Codex、Grok Build（旧Cursor）など）と `CLAUDE.md`（Claude Code）に入れるかを聞く。ファイルがなければ作るかを聞く。承認なしに書き込まない。
 
 ```markdown
 MagicPod のテストを作成・変更するときは、`MAGICPOD_CONVENTIONS.md` のルールに従う。
