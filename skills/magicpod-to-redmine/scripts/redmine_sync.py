@@ -11,6 +11,8 @@
   python redmine_sync.py set-pattern-mode merge|split [--dir DIR]        # 複数の実行パターンで失敗したときの扱いを保存
   python redmine_sync.py set-data-pattern-mode merge|split [--dir DIR]   # 複数のデータパターンで失敗したときの扱いを保存
 
+共通オプション: --lang ja|en（チケットに書く言語。--lang → 環境変数 REDMINE_LANG → config.json の lang → ja の順で決まる）
+
 接続設定は環境変数、チケットの内容はテンプレート（references/customization.md 参照）で決める。
 """
 from __future__ import annotations
@@ -36,11 +38,28 @@ PATTERN_MODES = ("merge", "split")
 # merge: 1件のチケットにまとめて注記で追記 / split: パターンごとに別チケット。
 # 未設定（null）のときの動き（従来の動きに合わせる）: 実行パターンは merge、データパターンは split。
 MODE_KEYS = {"pattern_mode": "merge", "data_pattern_mode": "split"}
+# チケット（件名・本文・注記）に書く言語。ja は同梱テンプレートの直下、それ以外は同名のサブフォルダ（例: en/）を使う。
+LANGS = ("ja", "en")
+DEFAULT_LANG = "ja"
+# スクリプト自身がチケットに書き込む文言（テンプレート以外）
+TEXTS = {
+    "ja": {"omitted": "…（{n}文字省略）", "test_case": "テストケース #{n}"},
+    "en": {"omitted": "... ({n} characters omitted)", "test_case": "Test case #{n}"},
+}
 
 
 def fail(msg: str, code: int = 1):
     print(json.dumps({"ok": False, "error": msg}, ensure_ascii=False, indent=2))
     sys.exit(code)
+
+
+def normalize_lang(v, source: str) -> str | None:
+    if v in (None, ""):
+        return None
+    lang = str(v).strip().lower().replace("_", "-").split("-")[0]  # en-US → en
+    if lang not in LANGS:
+        fail(f"{source} は {' か '.join(LANGS)} を指定してください: {v}")
+    return lang
 
 
 def _int_or_none(v, name=""):
@@ -68,10 +87,13 @@ def template_dirs(explicit: str | None) -> list[Path]:
     return dirs
 
 
-def find_file(dirs: list[Path], name: str) -> Path:
+def find_file(dirs: list[Path], name: str, lang: str | None = None) -> Path:
+    """各フォルダで、言語別のサブフォルダ（例: en/subject.txt）→ 直下（subject.txt）の順に探す。
+    利用者のフォルダに直下のファイルがあれば、言語に関係なくそれを使う（カスタマイズを優先）。"""
     for d in dirs:
-        if (d / name).is_file():
-            return d / name
+        for cand in ((d / lang / name) if lang else None, d / name):
+            if cand is not None and cand.is_file():
+                return cand
     fail(f"テンプレート {name} が見つかりません（探した場所: {', '.join(map(str, dirs))}）")
 
 
@@ -107,7 +129,7 @@ def _render(template: str, values: dict, unknown: set) -> str:
 
 # ---------------------------------------------------------------- config
 class Config:
-    def __init__(self, tdirs: list[Path]) -> None:
+    def __init__(self, tdirs: list[Path], lang_arg: str | None = None) -> None:
         self.url = os.environ.get("REDMINE_URL", "").rstrip("/")
         self.api_key = os.environ.get("REDMINE_API_KEY", "")
         self.project_id = os.environ.get("REDMINE_PROJECT_ID", "")
@@ -125,6 +147,15 @@ class Config:
             if env:
                 self.fields[k] = _int_or_none(env, f"REDMINE_{k.upper()}")
         self.custom_fields = data.get("custom_fields") or []
+        # 言語: --lang → REDMINE_LANG → config.json の lang → ja
+        self.lang, self.lang_source = DEFAULT_LANG, "default"
+        for src, v, label in (("--lang", lang_arg, "--lang"),
+                              ("REDMINE_LANG", os.environ.get("REDMINE_LANG"), "REDMINE_LANG"),
+                              ("config.json", data.get("lang"), f"{self.config_path} の lang")):
+            lang = normalize_lang(v, label)
+            if lang:
+                self.lang, self.lang_source = lang, src
+                break
         self.modes = {}
         for k in MODE_KEYS:
             v = data.get(k) or None
@@ -351,7 +382,7 @@ def has_marker(text: str, rid: str) -> bool:
     return re.search(re.escape(run_marker(rid)) + r"(?![\w-])", text or "") is not None
 
 
-def clip(v):
+def clip(v, lang: str = DEFAULT_LANG):
     if v is None:
         return ""
     if isinstance(v, (list, tuple)):
@@ -360,7 +391,7 @@ def clip(v):
         v = json.dumps(v, ensure_ascii=False)
     text = str(v).strip()
     if len(text) > MAX_TEXT:
-        return text[:MAX_TEXT] + f"\n…（{len(text) - MAX_TEXT}文字省略）"
+        return text[:MAX_TEXT] + "\n" + TEXTS[lang]["omitted"].format(n=len(text) - MAX_TEXT)
     return text
 
 
@@ -370,9 +401,11 @@ def link(label: str, url: str, fmt: str) -> str:
     return f'"{label}":{url}' if fmt == "textile" else f"[{label}]({url})"
 
 
-def build_values(run: dict, f: dict, project: str, fmt: str, modes: dict | None = None) -> dict:
+def build_values(run: dict, f: dict, project: str, fmt: str, modes: dict | None = None,
+                 lang: str = DEFAULT_LANG) -> dict:
     """テンプレートで使える値。入力JSONのキーはすべてそのまま使え、さらに *_link 等を追加する。"""
     v = {}
+    c = lambda x: clip(x, lang)  # noqa: E731
     for k, val in run.items():
         if k in ("failures",):
             continue
@@ -380,23 +413,24 @@ def build_values(run: dict, f: dict, project: str, fmt: str, modes: dict | None 
             for sk, sv in val.items():
                 v[f"summary_{sk}"] = sv
             continue
-        v[k] = ", ".join(map(str, val)) if k == "condition_labels" and isinstance(val, list) else clip(val)
-    v.update({k: clip(val) for k, val in f.items()})
+        v[k] = ", ".join(map(str, val)) if k == "condition_labels" and isinstance(val, list) else c(val)
+    v.update({k: c(val) for k, val in f.items()})
     dpv = f.get("data_pattern_values")
     if isinstance(dpv, dict):  # {"dp_url": "https://..."} → 1行1変数
-        v["data_pattern_values"] = clip([f"{k} = {val}" for k, val in dpv.items()])
+        v["data_pattern_values"] = c([f"{k} = {val}" for k, val in dpv.items()])
     v.setdefault("status", "failed")
     if not v.get("pattern"):
         v["pattern"] = v.get("condition_labels", "")
     if not v.get("started_at"):
-        v["started_at"] = clip(run.get("started_at"))
+        v["started_at"] = c(run.get("started_at"))
     v["key"] = issue_key(project, f, modes)
     v["run_id"] = run_id(project, f, run)
     tc_label = f"#{f['test_case_number']} {f.get('test_case_name', '')}".strip()
     v["test_case_link"] = link(tc_label, f.get("test_case_url", ""), fmt)
     v["test_run_link"] = link(f"#{f.get('test_run_number', '')}", f.get("test_run_url", ""), fmt)
     v["batch_run_link"] = link(f"#{run.get('batch_run_number', '')}", run.get("batch_run_url", ""), fmt)
-    v.setdefault("test_case_name", f"テストケース #{f['test_case_number']}")
+    v.setdefault("test_case_name", TEXTS[lang]["test_case"].format(n=f["test_case_number"]))
+    v["lang"] = lang
     return v
 
 
@@ -405,9 +439,9 @@ class Builder:
         ext = "textile" if cfg.text_format == "textile" else "md"
         self.cfg = cfg
         self.paths = {
-            "subject": find_file(tdirs, "subject.txt"),
-            "description": find_file(tdirs, f"description.{ext}"),
-            "note": find_file(tdirs, f"note.{ext}"),
+            "subject": find_file(tdirs, "subject.txt", cfg.lang),
+            "description": find_file(tdirs, f"description.{ext}", cfg.lang),
+            "note": find_file(tdirs, f"note.{ext}", cfg.lang),
         }
         self.tpl = {k: p.read_text(encoding="utf-8") for k, p in self.paths.items()}
         self.unknown: set[str] = set()
@@ -457,7 +491,8 @@ class Builder:
         return issue
 
     def info(self):
-        return {"templates": {k: str(p) for k, p in self.paths.items()},
+        return {"lang": self.cfg.lang, "lang_source": self.cfg.lang_source,
+                "templates": {k: str(p) for k, p in self.paths.items()},
                 "config": str(self.cfg.config_path),
                 **({"unknown_placeholders": sorted(self.unknown)} if self.unknown else {})}
 
@@ -552,20 +587,27 @@ def cmd_set_mode(config_key: str, mode: str, target: str | None, tdirs: list[Pat
     print(json.dumps(out, ensure_ascii=False, indent=2))
 
 
-def cmd_init(target: str, force: bool):
+def cmd_init(target: str, force: bool, lang: str):
+    """同梱テンプレートをコピーする。lang が ja 以外なら、その言語のテンプレート（例: en/）を直下にコピーする。"""
     dst = Path(target).expanduser()
     dst.mkdir(parents=True, exist_ok=True)
     copied, skipped = [], []
-    for src in sorted(BUNDLED_TEMPLATES.iterdir()):
-        if not src.is_file():
-            continue
-        to = dst / src.name
+    sources = {p.name: p for p in BUNDLED_TEMPLATES.iterdir() if p.is_file()}
+    lang_dir = BUNDLED_TEMPLATES / lang
+    if lang != DEFAULT_LANG and lang_dir.is_dir():
+        sources.update({p.name: p for p in lang_dir.iterdir() if p.is_file()})
+    for name, src in sorted(sources.items()):
+        to = dst / name
         if to.exists() and not force:
             skipped.append(str(to))
             continue
         shutil.copy2(src, to)
         copied.append(str(to))
-    print(json.dumps({"ok": True, "dir": str(dst.resolve()), "copied": copied,
+        if name == "config.json" and lang != DEFAULT_LANG:  # 次回から --lang なしでも同じ言語になるように
+            data = json.loads(to.read_text(encoding="utf-8"))
+            data["lang"] = lang
+            to.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    print(json.dumps({"ok": True, "dir": str(dst.resolve()), "lang": lang, "copied": copied,
                       "skipped_existing": skipped}, ensure_ascii=False, indent=2))
 
 
@@ -574,7 +616,7 @@ def cmd_preview(cfg: Config, b: Builder, input_path: str, limit: int, modes: dic
     project = run["project"]
     previews = []
     for f in run.get("failures", [])[:limit]:
-        values = build_values(run, f, project, cfg.text_format, modes)
+        values = build_values(run, f, project, cfg.text_format, modes, cfg.lang)
         previews.append({"issue": b.issue(cfg.project_id or "(REDMINE_PROJECT_ID)", values),
                          "note_when_existing": b.note(values)})
     print(json.dumps({"ok": True, "count": len(run.get("failures", [])),
@@ -640,7 +682,7 @@ def cmd_sync(rm: Redmine, cfg: Config, b: Builder, input_path: str, dry_run: boo
                 if k not in current_keys and k not in created_keys and not iss.get("_pending") and same_test_case(k, base)]
 
     for f in failures:
-        values = build_values(run, f, project, cfg.text_format, modes)
+        values = build_values(run, f, project, cfg.text_format, modes, cfg.lang)
         key, rid = values["key"], values["run_id"]
         hit = open_by_key.get(key)
         entry = {"key": key, "run_id": rid, "test_case_number": f["test_case_number"],
@@ -721,7 +763,7 @@ def cmd_sync(rm: Redmine, cfg: Config, b: Builder, input_path: str, dry_run: boo
         **({"warnings": warnings} if warnings else {}),
     }
     if dry_run and failures:
-        summary["preview_description"] = b.description(build_values(run, failures[0], project, cfg.text_format, modes))
+        summary["preview_description"] = b.description(build_values(run, failures[0], project, cfg.text_format, modes, cfg.lang))
     print(json.dumps(summary, ensure_ascii=False, indent=2))
     sys.exit(0 if summary["ok"] else 2)
 
@@ -729,18 +771,23 @@ def cmd_sync(rm: Redmine, cfg: Config, b: Builder, input_path: str, dry_run: boo
 def main():
     p = argparse.ArgumentParser(description="MagicPod の失敗を Redmine に連携")
     p.add_argument("--template-dir", help="テンプレートのフォルダ（既定: ./.magicpod-redmine → ~/.config/magicpod-redmine → 同梱）")
+    lang_help = "チケットに書く言語 ja|en（既定: 環境変数 REDMINE_LANG → config.json の lang → ja）"
+    p.add_argument("--lang", help=lang_help)
+    # --lang はサブコマンドの後ろにも書ける（例: preview --input x.json --lang en）
+    common = argparse.ArgumentParser(add_help=False)
+    common.add_argument("--lang", default=argparse.SUPPRESS, help=lang_help)
     sub = p.add_subparsers(dest="cmd", required=True)
-    sub.add_parser("check", help="接続確認")
-    sub.add_parser("meta", help="トラッカー等のID一覧")
-    i = sub.add_parser("init", help="カスタマイズ用テンプレートをコピー")
+    sub.add_parser("check", help="接続確認", parents=[common])
+    sub.add_parser("meta", help="トラッカー等のID一覧", parents=[common])
+    i = sub.add_parser("init", help="カスタマイズ用テンプレートをコピー", parents=[common])
     i.add_argument("--dir", default=DEFAULT_USER_DIR, help=f"コピー先（既定: ./{DEFAULT_USER_DIR}）")
     i.add_argument("--force", action="store_true", help="既存ファイルを上書き")
-    pv = sub.add_parser("preview", help="Redmineに接続せずチケット内容を表示")
+    pv = sub.add_parser("preview", help="Redmineに接続せずチケット内容を表示", parents=[common])
     pv.add_argument("--input", required=True)
     pv.add_argument("--limit", type=int, default=1, help="表示する件数（既定1）")
     pv.add_argument("--pattern-mode", choices=PATTERN_MODES, help="config.json の pattern_mode をこの回だけ上書き")
     pv.add_argument("--data-pattern-mode", choices=PATTERN_MODES, help="config.json の data_pattern_mode をこの回だけ上書き")
-    s = sub.add_parser("sync", help="失敗をチケット化")
+    s = sub.add_parser("sync", help="失敗をチケット化", parents=[common])
     s.add_argument("--input", required=True, help="failures.json のパス")
     s.add_argument("--dry-run", action="store_true", help="書き込まずに結果を表示")
     s.add_argument("--always-create", action="store_true",
@@ -754,12 +801,14 @@ def main():
     a = p.parse_args()
 
     if a.cmd == "init":
-        return cmd_init(a.dir, a.force)
+        lang = (normalize_lang(a.lang, "--lang") or normalize_lang(os.environ.get("REDMINE_LANG"), "REDMINE_LANG")
+                or DEFAULT_LANG)
+        return cmd_init(a.dir, a.force, lang)
 
     tdirs = template_dirs(a.template_dir)
     if a.cmd in ("set-pattern-mode", "set-data-pattern-mode"):
         return cmd_set_mode(a.cmd[4:].replace("-", "_"), a.mode, a.dir, tdirs)
-    cfg = Config(tdirs)
+    cfg = Config(tdirs, a.lang)
     b = Builder(cfg, tdirs)
     modes = {"pattern_mode": getattr(a, "pattern_mode", None) or cfg.modes["pattern_mode"],
              "data_pattern_mode": getattr(a, "data_pattern_mode", None) or cfg.modes["data_pattern_mode"]}

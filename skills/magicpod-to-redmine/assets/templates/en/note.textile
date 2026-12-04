@@ -1,0 +1,33 @@
+Failed in batch run {{batch_run_link}}.
+
+* Test run: {{test_run_link}}
+{{#pattern}}
+* Run pattern: {{pattern}}
+{{/pattern}}
+{{#data_pattern_number}}
+* Data pattern: {{data_pattern_number}}
+{{/data_pattern_number}}
+{{#started_at}}
+* Run at: {{started_at}}
+{{/started_at}}
+{{#data_pattern_values}}
+
+h3. Data pattern values
+<pre>
+{{data_pattern_values}}
+</pre>
+{{/data_pattern_values}}
+{{#failed_step}}
+
+h3. Failed step
+<pre>
+{{failed_step}}
+</pre>
+{{/failed_step}}
+{{#error_message}}
+
+h3. Error message
+<pre>
+{{error_message}}
+</pre>
+{{/error_message}}

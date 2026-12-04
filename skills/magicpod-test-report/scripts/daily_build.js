@@ -6,6 +6,7 @@
 //   view         画像の種類：multi（合計＋表）／cards（カード）／single:<プロジェクト名>（プロジェクトごと）
 //   now          今回の区切り（ISO 日時。同じレポートの画像を何枚か作るときは、全部に同じ値を渡す）
 //   first_since  送った記録がまだないときの始まり（ISO 日時）
+//   lang         画像とスレッドの文の言語：ja（省略したとき）／en
 // ページに置く結果（run.sh がファイルにする）: result.json（期間・数字）、thread.txt（スレッドに返信する文）、pending_report.json（送れたら daily_report_state.json の reports の最後に足すもの）
 const BATCH_LIST_URL = (org, p) => `https://app.magicpod.com/${org}/${p}/batch-runs/`;
 const SCAN_DAYS = 14;
@@ -17,7 +18,7 @@ function jstParts(ms) {
   return { y: d.getUTCFullYear(), m: d.getUTCMonth() + 1, d: d.getUTCDate(), h: d.getUTCHours(), mi: d.getUTCMinutes(), s: d.getUTCSeconds() };
 }
 const pad = (n) => String(n).padStart(2, "0");
-const label = (ms) => { const p = jstParts(ms); return `${p.m}/${p.d} ${p.h}:${pad(p.mi)}`; };
+const label = (ms, lang = "ja") => { const p = jstParts(ms); return lang === "en" ? `${MP.mdOf("en", p.m, p.d)}, ${p.h}:${pad(p.mi)}` : `${p.m}/${p.d} ${p.h}:${pad(p.mi)}`; };
 const jstIso = (ms) => { const p = jstParts(ms); return `${p.y}-${pad(p.m)}-${pad(p.d)}T${pad(p.h)}:${pad(p.mi)}:${pad(p.s)}+09:00`; };
 const jstDay = (ms) => jstIso(ms).slice(0, 10);
 
@@ -42,26 +43,42 @@ function pickUnsent(pdir, floor, now, reported) {
   return picked;
 }
 
-function threadText(org, details) {
+// スレッドの文の決まった文言（lang ごと）
+const THREAD_TEXT = {
+  ja: {
+    head: (p, rate, ok, ng, rv) => `**${p}**（成功率 ${rate}・成功 ${ok}回・失敗 ${ng}回${rv ? `・要確認 ${rv}回` : ""}）`,
+    open: "・[一括実行の一覧を開く]",
+    none: "失敗・要確認のテストはありませんでした",
+    allOk: "すべて成功したプロジェクト：", idle: "一括実行がなかったプロジェクト：", sep: "、",
+  },
+  en: {
+    head: (p, rate, ok, ng, rv) => `**${p}** (success rate ${rate}; test runs: ${ok} succeeded, ${ng} failed${rv ? `, ${rv} unresolved` : ""})`,
+    open: "• [Open the batch run list]",
+    none: "No failed or unresolved tests",
+    allOk: "Projects where all tests succeeded: ", idle: "Projects with no batch runs: ", sep: ", ",
+  },
+};
+function threadText(org, details, lang = "ja") {
+  const T = THREAD_TEXT[lang];
   const lines = [];
   for (const [p, a] of details) {
     if (!(a.batch_runs && (a.runs_failed || a.runs_unresolved))) continue;
     const rate = a.rate === null ? "―" : `${a.rate.toFixed(1)}%`;
-    const rv = a.runs_unresolved ? `・要確認 ${a.runs_unresolved}回` : "";
-    lines.push(`**${p}**（成功率 ${rate}・成功 ${a.runs_succeeded}回・失敗 ${a.runs_failed}回${rv}）`);
-    lines.push(`・[一括実行の一覧を開く](${BATCH_LIST_URL(org, p)})`);
+    lines.push(T.head(p, rate, a.runs_succeeded, a.runs_failed, a.runs_unresolved));
+    lines.push(`${T.open}(${BATCH_LIST_URL(org, p)})`);
     lines.push("");
   }
   const ok = details.filter(([, a]) => a.batch_runs && !a.runs_failed && !a.runs_unresolved).map(([p]) => p);
   const idle = details.filter(([, a]) => !a.batch_runs).map(([p]) => p);
-  if (!lines.length) lines.push("失敗・要確認のテストはありませんでした");
-  if (ok.length) lines.push("すべて成功したプロジェクト：" + ok.join("、"));
-  if (idle.length) lines.push("一括実行がなかったプロジェクト：" + idle.join("、"));
+  if (!lines.length) lines.push(T.none);
+  if (ok.length) lines.push(T.allOk + ok.join(T.sep));
+  if (idle.length) lines.push(T.idle + idle.join(T.sep));
   return lines.join("\n").trim() + "\n";
 }
 
 function buildDaily() {
   const q = MP.params();
+  const lang = MP.lang();
   for (const k of ["store", "org", "projects", "view"]) if (!q[k]) throw new Error(`設定 ${k} がありません`);
   const store = q.store.replace(/\/$/, ""), org = q.org;
   const names = q.projects.split(",").map((s) => s.trim()).filter(Boolean);
@@ -93,7 +110,9 @@ function buildDaily() {
   const periodOf = (ps) => {
     const lastAt = Math.min(...ps.map((p) => starts.get(p).lastAt));
     const sinceLast = ps.every((p) => starts.get(p).last);
-    return { lastAt, label: `${label(lastAt)} 〜 ${label(now)}${sinceLast ? "（前回の送信以降）" : ""}` };
+    const label_ = lang === "en" ? `${label(lastAt, lang)} – ${label(now, lang)}${sinceLast ? " (since the last report)" : ""}`
+      : `${label(lastAt)} 〜 ${label(now)}${sinceLast ? "（前回の送信以降）" : ""}`;
+    return { lastAt, label: label_ };
   };
 
   const projects = [], details = [], sent = {};
@@ -124,11 +143,11 @@ function buildDaily() {
   // 前回との比べは、今回のプロジェクトがすべて前に載っていたときだけ（違うプロジェクトの組み合わせの合計どうしを比べない）
   const prevTotal = projects.every((x) => x.hasLast) ? total("prev") : null;
   const period = periodOf(names), periodLabel = period.label, lastAt = period.lastAt;
-  const base = { org, from: jstDay(lastAt), to: nowDay, periodLabel };
+  const base = { org, lang, from: jstDay(lastAt), to: nowDay, periodLabel };
   const multi = { ...base, mode: "multi", projects, total: total("cur") || { runs_succeeded: 0, runs_failed: 0, runs_unresolved: 0, cases_unresolved: 0, cases_succeeded: 0, cases_failed: 0, batch_runs: 0, rate: null }, prevTotal };
 
   MP.emit("result", { period: periodLabel, total: multi.total, projects: Object.fromEntries(projects.map((P) => [P.project, P.cur])) });
-  MP.emitText("thread", threadText(org, details));
+  MP.emitText("thread", threadText(org, details, lang));
   MP.emit("pending_report", { sent_at: jstIso(now), batches: sent });
 
   if (q.view === "multi") return multi;

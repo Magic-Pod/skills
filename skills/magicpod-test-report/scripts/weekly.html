@@ -1,10 +1,10 @@
 <!doctype html>
-<!-- MagicPod 週次テストレポートのサマリー（Slack 用の横長1枚）。集計は weekly_build.js、記録の読み込みは mp_store.js。run.sh で画像にする -->
+<!-- MagicPod 週次テストレポートのサマリー（Slack 用の横長1枚）。言語は URL の lang=ja／en（文言は下の TEXT）。集計は weekly_build.js、記録の読み込みは mp_store.js。run.sh で画像にする -->
 <html lang="ja">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>週次テストレポートのサマリー</title>
+<title>Weekly Test Report Summary</title>
 <style>
   /* 色・文字・余白はMagicPod のデザインに合わせる */
   :root {
@@ -34,6 +34,8 @@
   .counts b { display: block; font-size: 24px; color: var(--text-primary); font-variant-numeric: tabular-nums; }
   .counts b.ng { color: var(--critical-text); }
   .counts b.rv { color: var(--review-text); }
+  .legend { white-space: nowrap; }
+  html[lang="en"] .counts { gap: 16px; }  /* 英語は名前が長いので、間を詰めてドーナツと重ならないように */  /* 英語（lang=en）で色の印と名前が別の行に分かれないように */
   .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; vertical-align: 0; }
   .tiles { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
   .tile { display: flex; flex-direction: column; justify-content: center; }
@@ -50,6 +52,7 @@
   .health b { color: var(--text-primary); }
   .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
   footer { margin-top: 16px; display: flex; justify-content: space-between; font-size: 12px; color: var(--text-muted); }
+  footer span:last-child { white-space: nowrap; flex: none; margin-left: 16px; }  /* 英語（lang=en）で「Data: …」が折り返さないように */
 </style>
 </head>
 <body>
@@ -57,32 +60,66 @@
 <script src="mp_store.js"></script>
 <script src="weekly_build.js"></script>
 <script>
+// 決まった文言（URL の lang=ja／en で切り替える。省略したときは ja）
+const TEXT = {
+  ja: {
+    title: "週次テストレポートのサマリー", fail: "週次レポートを作れませんでした：",
+    noPrev: "先週のデータなし", same: "先週と同じ", vsPrev: "（先週比）", prevNone: "先週は一括実行なし", times: "回", cnt: "件", pt: "pt",
+    donutAria: "成功・失敗・要確認の割合", donutLabel: "テストの実行",
+    head: "MagicPod 週次テストレポート", week: (a, b) => `${a}（日）〜 ${b}（土）`,
+    rate: "テストの成功率", ok: "成功", ng: "失敗", rv: "要確認",
+    failed: "失敗したテスト", failedNote: (n) => (n ? "一覧はダッシュボードで" : "今週の失敗はありませんでした"),
+    flaky: "不安定なテスト", review: "要確認のテスト",
+    reviewNote: (n) => (n ? "MagicPod で「承認」か「エラーとする」を選んでください（一覧はダッシュボード）" : "要確認のまま残っているテストはありません"),
+    health: (v) => `健康診断：ヘルススコア <b>${v}</b> / 100`, hSame: "（先週と同じ）", hDelta: (d) => `（先週比 ${d}）`,
+    foot: "成功・失敗・要確認はテストを実行した回数（成功率＝成功 ÷ 3つの合計）、テストの件数はテストケースの数です。日は日本時間", src: "データ：MagicPod MCP サーバー",
+  },
+  en: {
+    title: "Weekly Test Report Summary", fail: "Could not make the weekly report: ",
+    noPrev: "No data for last week", same: "Same as last week", vsPrev: " vs. last week", prevNone: "No batch runs last week", times: "", cnt: "", pt: " pt",
+    donutAria: "Share of succeeded, failed, and unresolved", donutLabel: "Test runs",
+    head: "MagicPod Weekly Test Report", week: (a, b) => `${a} (Sun) – ${b} (Sat)`,
+    rate: "Test success rate", ok: "Succeeded", ng: "Failed", rv: "Unresolved",
+    failed: "Failed tests", failedNote: (n) => (n ? "See the dashboard for the list" : "No failures this week"),
+    flaky: "Flaky tests", review: "Unresolved tests",
+    reviewNote: (n) => (n ? "Approve each result or mark it as an error in MagicPod (list in the dashboard)" : "No tests are left unresolved"),
+    health: (v) => `Health check: health score <b>${v}</b> / 100`, hSame: " (same as last week)", hDelta: (d) => ` (${d} vs. last week)`,
+    foot: "Succeeded, failed, and unresolved are numbers of test runs (success rate = succeeded ÷ the total of the three). Test counts are numbers of test cases. Days are in Japan time (JST)", src: "Data: MagicPod MCP Server",
+  },
+};
+let LANG = "ja";
+try { LANG = MP.lang(); } catch (e) { /* buildWeekly が同じ理由で止まる */ }
+const T = TEXT[LANG];
+document.documentElement.lang = LANG;
+document.title = T.title;
+
 // 記録を読んで集計する（weekly_build.js）。うまくいかないときは、画面にエラーを出して止める
 let DATA = null;
-try { DATA = buildWeekly(); } catch (e) { MP.fail("週次レポートを作れませんでした：" + e.message); throw e; }
+try { DATA = buildWeekly(); } catch (e) { MP.fail(T.fail + e.message); throw e; }
 
 const D = DATA, S = D.summary;
-const fmt = (n, d = 0) => n.toLocaleString("ja-JP", { minimumFractionDigits: d, maximumFractionDigits: d });
+const fmt = (n, d = 0) => n.toLocaleString(LANG === "en" ? "en-US" : "ja-JP", { minimumFractionDigits: d, maximumFractionDigits: d });
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const md = (s) => { const [, m, d] = s.split("-"); return `${+m}/${+d}`; };
+const md = (s) => { const [, m, d] = s.split("-"); return MP.mdOf(LANG, +m, +d); };
+const small = (u) => (u ? `<small>${u}</small>` : "");
 function delta(cur, prev, unit, digits = 0, goodWhenUp = true) {
-  if (cur === null || cur === undefined || prev === null || prev === undefined) return `<span class="delta flat">先週のデータなし</span>`;
+  if (cur === null || cur === undefined || prev === null || prev === undefined) return `<span class="delta flat">${T.noPrev}</span>`;
   const d = +(cur - prev).toFixed(digits);
-  if (d === 0) return `<span class="delta flat">先週と同じ</span>`;
+  if (d === 0) return `<span class="delta flat">${T.same}</span>`;
   const up = d > 0;
-  return `<span class="delta ${up === goodWhenUp ? "up" : "down"}">${up ? "+" : "−"}${fmt(Math.abs(d), digits)}${unit}（先週比）</span>`;
+  return `<span class="delta ${up === goodWhenUp ? "up" : "down"}">${up ? "+" : "−"}${fmt(Math.abs(d), digits)}${unit}${T.vsPrev}</span>`;
 }
 // 成功・失敗・要確認の割合のドーナツ
 function donut(ok, ng, rv = 0, size = 160) {
   const r = 60, c = 2 * Math.PI * r, total = ok + ng + rv;
   if (!total) return `<svg width="${size}" height="${size}" viewBox="0 0 160 160"><circle cx="80" cy="80" r="${r}" fill="none" stroke="var(--border)" stroke-width="20"/></svg>`;
   const okLen = c * ok / total, rvLen = c * rv / total;
-  return `<svg width="${size}" height="${size}" viewBox="0 0 160 160" aria-label="成功・失敗・要確認の割合">
+  return `<svg width="${size}" height="${size}" viewBox="0 0 160 160" aria-label="${T.donutAria}">
     <circle cx="80" cy="80" r="${r}" fill="none" stroke="var(--critical)" stroke-width="20"/>
     <circle cx="80" cy="80" r="${r}" fill="none" stroke="var(--good)" stroke-width="20" stroke-dasharray="${okLen} ${c - okLen}" transform="rotate(-90 80 80)"/>
     ${rv ? `<circle cx="80" cy="80" r="${r}" fill="none" stroke="var(--review)" stroke-width="20" stroke-dasharray="${rvLen} ${c - rvLen}" transform="rotate(${-90 + 360 * ok / total} 80 80)"/>` : ""}
-    <text x="80" y="76" text-anchor="middle" font-size="12" fill="var(--text-secondary)">テストの実行</text>
-    <text x="80" y="98" text-anchor="middle" font-size="22" font-weight="700" fill="var(--text-primary)">${total}回</text></svg>`;
+    <text x="80" y="76" text-anchor="middle" font-size="12" fill="var(--text-secondary)">${T.donutLabel}</text>
+    <text x="80" y="98" text-anchor="middle" font-size="22" font-weight="700" fill="var(--text-primary)">${total}${T.times}</text></svg>`;
 }
 const failedTests = D.tests.filter((t) => t.kind === "failed"), flakyTests = D.tests.filter((t) => t.kind === "flaky");
 const reviewTests = D.tests.filter((t) => t.kind === "unresolved");
@@ -91,21 +128,21 @@ const hcolor = S.health === null ? "" : S.health >= 80 ? "var(--good)" : S.healt
 const prevNone = S.prev_batch_runs === 0;
 
 document.getElementById("root").innerHTML = `
-<header><div class="title"><small>MagicPod 週次テストレポート</small>${esc(D.project)}</div><div class="meta">${md(D.week.start)}（日）〜 ${md(D.week.end)}（土）</div></header>
+<header><div class="title"><small>${T.head}</small>${esc(D.project)}</div><div class="meta">${T.week(md(D.week.start), md(D.week.end))}</div></header>
 <div class="main">
   <div class="card"><div class="hero">
-    <div><div class="label">テストの成功率</div>
-      <div class="num">${S.rate === null ? "―" : fmt(S.rate, 1)}<small>%</small></div>${prevNone ? '<span class="delta flat">先週は一括実行なし</span>' : delta(S.rate, S.prev_rate, "pt", 1)}
-      <div class="counts"><div><span class="legend"><i style="background:var(--good)"></i>成功</span><b>${fmt(S.runs_succeeded)}回</b></div><div><span class="legend"><i style="background:var(--critical)"></i>失敗</span><b class="${S.runs_failed ? "ng" : ""}">${fmt(S.runs_failed)}回</b></div><div><span class="legend"><i style="background:var(--review)"></i>要確認</span><b class="${S.runs_unresolved ? "rv" : ""}">${fmt(S.runs_unresolved)}回</b></div></div></div>
+    <div><div class="label">${T.rate}</div>
+      <div class="num">${S.rate === null ? "―" : fmt(S.rate, 1)}<small>%</small></div>${prevNone ? `<span class="delta flat">${T.prevNone}</span>` : delta(S.rate, S.prev_rate, T.pt, 1)}
+      <div class="counts"><div><span class="legend"><i style="background:var(--good)"></i>${T.ok}</span><b>${fmt(S.runs_succeeded)}${T.times}</b></div><div><span class="legend"><i style="background:var(--critical)"></i>${T.ng}</span><b class="${S.runs_failed ? "ng" : ""}">${fmt(S.runs_failed)}${T.times}</b></div><div><span class="legend"><i style="background:var(--review)"></i>${T.rv}</span><b class="${S.runs_unresolved ? "rv" : ""}">${fmt(S.runs_unresolved)}${T.times}</b></div></div></div>
     ${donut(S.runs_succeeded, S.runs_failed, S.runs_unresolved)}</div></div>
   <div class="tiles">
-    <div class="card tile"><div class="label">失敗したテスト</div><div class="big ${failedTests.length ? "ng" : ""}">${failedTests.length}<small>件</small></div><div class="note">${failedTests.length ? "一覧はダッシュボードで" : "今週の失敗はありませんでした"}</div></div>
-    <div class="card tile"><div class="label">不安定なテスト</div><div class="big">${flakyTests.length}<small>件</small></div>${delta(S.flaky, S.prev_flaky, "件", 0, false)}</div>
-    <div class="card tile wide"><div><div class="label">要確認のテスト</div><div class="note">${reviewTests.length ? "MagicPod で「承認」か「エラーとする」を選んでください（一覧はダッシュボード）" : "要確認のまま残っているテストはありません"}</div></div><div class="big ${reviewTests.length ? "rv" : ""}">${reviewTests.length}<small>件</small></div></div>
+    <div class="card tile"><div class="label">${T.failed}</div><div class="big ${failedTests.length ? "ng" : ""}">${failedTests.length}${small(T.cnt)}</div><div class="note">${T.failedNote(failedTests.length)}</div></div>
+    <div class="card tile"><div class="label">${T.flaky}</div><div class="big">${flakyTests.length}${small(T.cnt)}</div>${delta(S.flaky, S.prev_flaky, T.cnt, 0, false)}</div>
+    <div class="card tile wide"><div><div class="label">${T.review}</div><div class="note">${T.reviewNote(reviewTests.length)}</div></div><div class="big ${reviewTests.length ? "rv" : ""}">${reviewTests.length}${small(T.cnt)}</div></div>
   </div>
 </div>
-${S.health === null ? "" : `<div class="health">健康診断：ヘルススコア <b>${S.health}</b> / 100 <span class="dot" style="background:${hcolor}"></span> ${S.prev_health === null ? "" : S.health === S.prev_health ? "（先週と同じ）" : `（先週比 ${S.health > S.prev_health ? "+" : "−"}${Math.abs(S.health - S.prev_health)}）`}</div>`}
-<footer><span>成功・失敗・要確認はテストを実行した回数（成功率＝成功 ÷ 3つの合計）、テストの件数はテストケースの数です。日は日本時間</span><span>データ：MagicPod MCP サーバー</span></footer>`;
+${S.health === null ? "" : `<div class="health">${T.health(S.health)} <span class="dot" style="background:${hcolor}"></span> ${S.prev_health === null ? "" : S.health === S.prev_health ? T.hSame : T.hDelta(`${S.health > S.prev_health ? "+" : "−"}${Math.abs(S.health - S.prev_health)}`)}</div>`}
+<footer><span>${T.foot}</span><span>${T.src}</span></footer>`;
 // run.sh が画像の高さを決めるのに使う
 document.title = "h=" + Math.ceil(document.querySelector(".page").getBoundingClientRect().bottom);
 </script>

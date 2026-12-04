@@ -8,6 +8,7 @@
 ```bash
 python3 scripts/redmine_sync.py init            # ./.magicpod-redmine/ に既定のテンプレートをコピー
 python3 scripts/redmine_sync.py init --dir ~/.config/magicpod-redmine   # 全プロジェクト共通にする場合
+python3 scripts/redmine_sync.py init --lang en  # 英語のテンプレートをコピーし、config.json の lang を en にする
 ```
 
 既存のファイルは上書きしない（上書きするなら `--force`）。
@@ -21,6 +22,15 @@ python3 scripts/redmine_sync.py init --dir ~/.config/magicpod-redmine   # 全プ
 5. スキル同梱の `assets/templates/`（既定）
 
 ファイル単位で探すので、変えたいファイルだけを置けばよい（例: `description.md` だけ置けば、件名は既定のまま）。
+
+それぞれのフォルダでは、言語（`configuration.md` の「チケットの言語」）の名前のサブフォルダ → フォルダの直下の順に探す。
+例えば言語が `en` なら、`./.magicpod-redmine/en/subject.txt` → `./.magicpod-redmine/subject.txt` → … → 同梱の `assets/templates/en/subject.txt` の順。
+同梱テンプレートは、日本語が `assets/templates/` の直下、英語が `assets/templates/en/` にある。
+
+- 利用者のフォルダの直下に置いたテンプレートは、言語に関係なく使われる（カスタマイズが優先）。
+  日本語で作ったテンプレートを置いたまま `en` にすると、そのファイルだけ日本語のままになる。
+- 言語ごとに変えたい場合は、`./.magicpod-redmine/en/subject.txt` のようにサブフォルダに置く。
+- `config.json` は言語によらず、各フォルダの直下のものを使う。
 スキル本体は書き換えないので、スキルを新しい版に更新してもカスタマイズは消えない。
 
 ## 2. ファイル一覧
@@ -30,7 +40,7 @@ python3 scripts/redmine_sync.py init --dir ~/.config/magicpod-redmine   # 全プ
 | `subject.txt` | 件名（1行）。先頭には重複判定用の `[MagicPod:プロジェクト#番号]` が自動で付く |
 | `description.md` / `description.textile` | 新規チケットの本文（`REDMINE_TEXT_FORMAT` に合わせてどちらかを使う） |
 | `note.md` / `note.textile` | 既存チケットに追記する注記 |
-| `config.json` | トラッカー・優先度・担当者・カテゴリ・カスタムフィールド、複数パターン失敗時の扱い（`pattern_mode`） |
+| `config.json` | トラッカー・優先度・担当者・カテゴリ・カスタムフィールド、複数パターン失敗時の扱い（`pattern_mode`）、言語（`lang`） |
 
 ## 3. テンプレートの書き方
 
@@ -71,6 +81,7 @@ python3 scripts/redmine_sync.py init --dir ~/.config/magicpod-redmine   # 全プ
 | `summary_total` / `summary_succeeded` / `summary_failed` | 一括実行全体の件数 |
 | `key` | 重複判定キー（件名の先頭に付くもの） |
 | `run_id` | テスト実行のID（`{project}/tc{番号}/run{実行番号}`） |
+| `lang` | チケットの言語（`ja` / `en`） |
 
 本文（description）と注記（note）の末尾には、`MagicPod run ID: {{run_id}}` という行が自動で付く。
 同じテスト実行の結果を二重に書き込まないための目印なので、テンプレートから消しても自動で付け直される。
@@ -93,9 +104,15 @@ python3 scripts/redmine_sync.py init --dir ~/.config/magicpod-redmine   # 全プ
     {"id": 9, "value": ["Chrome", "Edge"]}
   ],
   "pattern_mode": "merge",
-  "data_pattern_mode": "split"
+  "data_pattern_mode": "split",
+  "lang": "ja"
 }
 ```
+
+- `lang` は、チケットの件名・本文・注記の言語（`ja` か `en`）。`null`（未設定）なら `ja`。
+  `REDMINE_LANG` や `--lang` が指定されていればそちらが優先される。
+  テンプレート以外でスクリプトが書く文言（テストケース名が無いときの `テストケース #17` / `Test case #17`、
+  長い値を省略したときの `（N文字省略）` / `(N characters omitted)`）もこの言語になる。
 
 - `pattern_mode` は、1回の一括実行で同じテストケースが複数の実行パターン（ブラウザ・端末など）で失敗したときの扱い。
   - `merge`: チケットは1件にまとめ、2つ目以降のパターンは注記で追記する
