@@ -1,5 +1,5 @@
 {
-  "_使い方": "週次スキルの手順「ダッシュボードを新しく作る」で使う。__PROJECT__・__ORG__・__URL_*__・__NOW__ を置き換え、dash/meta と datasets/<id> として1回の batch で書く（files/index.html は同じフォルダの index.html）。この _使い方 は書かない",
+  "_使い方": "週次スキルの手順「ダッシュボードを新しく作る」で使う。__PROJECT__・__ORG__・__URL_*__・__NOW__ を置き換え、dash/meta と datasets/<id> として1回の batch で書く（files/index.html は同じフォルダの index.html）。この _使い方 は書かない。英語版（lang=en）は datasets_en.json と index_en.html。どちらかを直したら、もう片方も同じように直す",
   "dash/meta": { "title": "__PROJECT__ テスト状況" },
   "datasets/projects": {
     "title": "参加している MagicPod プロジェクト",

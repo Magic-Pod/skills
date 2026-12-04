@@ -1,0 +1,58 @@
+h3. Summary
+* Test case: {{test_case_link}}
+* Test run: {{test_run_link}}
+* Batch run: {{batch_run_link}}
+* Status: {{status}}
+{{#test_setting_name}}
+* Test setting: {{test_setting_name}}
+{{/test_setting_name}}
+{{#pattern}}
+* Run pattern: {{pattern}}
+{{/pattern}}
+{{#data_pattern_number}}
+* Data pattern: {{data_pattern_number}}
+{{/data_pattern_number}}
+{{#branch}}
+* Branch: {{branch}}
+{{/branch}}
+{{#started_at}}
+* Run at: {{started_at}}
+{{/started_at}}
+{{#data_pattern_values}}
+
+h3. Data pattern values
+<pre>
+{{data_pattern_values}}
+</pre>
+{{/data_pattern_values}}
+{{#failed_step}}
+
+h3. Failed step
+<pre>
+{{failed_step}}
+</pre>
+{{/failed_step}}
+{{#failure_ui}}
+
+h3. Failed UI element
+{{failure_ui}}
+{{/failure_ui}}
+{{#error_message}}
+
+h3. Error message
+<pre>
+{{error_message}}
+</pre>
+{{/error_message}}
+{{#failure_analysis}}
+
+h3. MagicPod failure analysis
+{{failure_analysis}}
+{{/failure_analysis}}
+{{#notes}}
+
+h3. Notes
+{{notes}}
+{{/notes}}
+
+_This issue was created automatically by the magicpod-to-redmine skill._

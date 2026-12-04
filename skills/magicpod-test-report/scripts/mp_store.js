@@ -173,6 +173,16 @@ const MP = (() => {
 
   // URL の ?key=value を読む
   const params = () => Object.fromEntries(new URLSearchParams(location.search));
+  // レポートの言語（URL の lang=ja／en。省略したときは ja）。画像・文・ダッシュボードの決まった文言をこれで切り替える
+  const LANGS = ["ja", "en"];
+  function lang() {
+    const l = params().lang || "ja";
+    if (!LANGS.includes(l)) throw new Error(`lang は ja か en にしてください: ${l}`);
+    return l;
+  }
+  // 日付の表示（YYYY-MM-DD → ja「11/13」・en「Nov 13」）
+  const MONTHS_EN = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  const mdOf = (l, m, d) => (l === "en" ? `${MONTHS_EN[m - 1]} ${d}` : `${m}/${d}`);
 
   // 結果を、Chrome の --dump-dom で取り出せる形でページに置く（画面には出ない）。run.sh がファイルに書き出す
   function emit(id, obj) {
@@ -196,5 +206,5 @@ const MP = (() => {
     document.title = "h=400";
   }
 
-  return { MANUAL_METHODS, UNFINISHED, REVIEW, encPath, loadJson, readText, requireFresh, FRESH_HOURS, addDays, jstDate, weekdayMon0, dateRange, round1, pdirOf, aggregate, params, emit, emitText, fail };
+  return { MANUAL_METHODS, UNFINISHED, REVIEW, encPath, loadJson, readText, requireFresh, FRESH_HOURS, addDays, jstDate, weekdayMon0, dateRange, round1, pdirOf, aggregate, params, lang, MONTHS_EN, mdOf, emit, emitText, fail };
 })();

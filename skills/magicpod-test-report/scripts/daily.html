@@ -1,10 +1,10 @@
 <!doctype html>
-<!-- MagicPod デイリーテストレポート（Slack 用の横長1枚）。集計は daily_build.js、記録の読み込みは mp_store.js。run.sh で画像にする -->
+<!-- MagicPod デイリーテストレポート（Slack 用の横長1枚）。言語は URL の lang=ja／en（文言は下の TEXT）。集計は daily_build.js、記録の読み込みは mp_store.js。run.sh で画像にする -->
 <html lang="ja">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>デイリーテストレポート</title>
+<title>Daily Test Report</title>
 <style>
   /* 色・文字・余白はMagicPod のデザインに合わせる */
   :root {
@@ -62,6 +62,7 @@
   .pcard.idle .pname { color: var(--text-secondary); }
   .pcard.idle .note { margin-top: 12px; font-size: 14px; color: var(--text-muted); }
   footer { margin-top: 16px; display: flex; justify-content: space-between; font-size: 12px; color: var(--text-muted); }
+  footer span:last-child { white-space: nowrap; flex: none; margin-left: 16px; }  /* 英語（lang=en）で「Data: …」が折り返さないように */
 </style>
 </head>
 <body>
@@ -69,62 +70,98 @@
 <script src="mp_store.js"></script>
 <script src="daily_build.js"></script>
 <script>
+// 決まった文言（URL の lang=ja／en で切り替える。省略したときは ja）
+const TEXT = {
+  ja: {
+    title: "デイリーテストレポート", fail: "デイリーレポートを作れませんでした：", wd: "日月火水木金土".split(""),
+    md: (m, d, w) => `${m}/${d}（${w}）`, range: (a, b) => `${a} 〜 ${b}`,
+    noPrev: "前回のデータなし", same: "前回と同じ", vsPrev: "（前回比）", times: "回", pt: "pt",
+    head: "MagicPod デイリーテストレポート", nProjects: (org, n) => `${org}（${n}プロジェクト）`,
+    rate: "テストの成功率", ok: "成功した実行", ng: "失敗した実行", rv: "要確認の実行",
+    hasNg: "失敗あり", hasRv: "要確認あり",
+    sub: (b, t) => `一括実行 ${b}回、テストの実行 ${fmt(t)}回`, empty: "この期間に一括実行はありませんでした",
+    okS: "成功", ngS: "失敗", rvS: "要確認", batch: "一括実行", idle: "一括実行がなかったプロジェクト：", sep: "、",
+    cols: ["プロジェクト", "成功率", "成功", "失敗", "要確認", "一括実行"], noneRow: "この期間に一括実行なし",
+    foot: "成功・失敗・要確認は、テストを実行した回数。成功率＝成功 ÷（成功＋失敗＋要確認）。日は日本時間", src: "データ：MagicPod MCP サーバー",
+  },
+  en: {
+    title: "Daily Test Report", fail: "Could not make the daily report: ", wd: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
+    md: (m, d, w) => `${MP.mdOf("en", m, d)} (${w})`, range: (a, b) => `${a} – ${b}`,
+    noPrev: "No data for the last report", same: "Same as last report", vsPrev: " vs. last report", times: "", pt: " pt",
+    head: "MagicPod Daily Test Report", nProjects: (org, n) => `${org} (${n} project${n === 1 ? "" : "s"})`,
+    rate: "Test success rate", ok: "Succeeded runs", ng: "Failed runs", rv: "Unresolved runs",
+    hasNg: "Failed", hasRv: "Unresolved",
+    sub: (b, t) => `${b} batch run${b === 1 ? "" : "s"}, ${fmt(t)} test run${t === 1 ? "" : "s"}`, empty: "No batch runs in this period",
+    okS: "Succeeded", ngS: "Failed", rvS: "Unresolved", batch: "Batch runs", idle: "Projects with no batch runs: ", sep: ", ",
+    cols: ["Project", "Success rate", "Succeeded", "Failed", "Unresolved", "Batch runs"], noneRow: "No batch runs in this period",
+    foot: "Succeeded, failed, and unresolved are numbers of test runs. Success rate = succeeded ÷ (succeeded + failed + unresolved). Days are in Japan time (JST)", src: "Data: MagicPod MCP Server",
+  },
+};
+let LANG = "ja";
+try { LANG = MP.lang(); } catch (e) { /* buildDaily が同じ理由で止まる */ }
+const T = TEXT[LANG];
+document.documentElement.lang = LANG;
+document.title = T.title;
+
 // 記録を読んで集計する（daily_build.js）。うまくいかないときは、画面にエラーを出して止める
 let DATA = null;
-try { DATA = buildDaily(); } catch (e) { MP.fail("デイリーレポートを作れませんでした：" + e.message); throw e; }
+try { DATA = buildDaily(); } catch (e) { MP.fail(T.fail + e.message); throw e; }
 
 const D = DATA;
-const fmt = (n, d = 0) => n.toLocaleString("ja-JP", { minimumFractionDigits: d, maximumFractionDigits: d });
+const fmt = (n, d = 0) => n.toLocaleString(LANG === "en" ? "en-US" : "ja-JP", { minimumFractionDigits: d, maximumFractionDigits: d });
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const wd = (s) => "日月火水木金土"[new Date(s + "T00:00:00+09:00").getDay()];
-const md = (s) => { const [, m, d] = s.split("-"); return `${+m}/${+d}（${wd(s)}）`; };
-const period = D.periodLabel ? esc(D.periodLabel) : D.from === D.to ? md(D.from) : `${md(D.from)} 〜 ${md(D.to)}`;
+const wd = (s) => T.wd[new Date(s + "T00:00:00+09:00").getDay()];
+const md = (s) => { const [, m, d] = s.split("-"); return T.md(+m, +d, wd(s)); };
+const period = D.periodLabel ? esc(D.periodLabel) : D.from === D.to ? md(D.from) : T.range(md(D.from), md(D.to));
+// 回数の単位（ja は「回」を付ける。en は数字だけ）
+const n = (v) => `${v}${T.times}`;
 function delta(cur, prev, unit, digits = 0, goodWhenUp = true) {
-  if (cur === null || cur === undefined || prev === null || prev === undefined) return `<span class="delta flat">前回のデータなし</span>`;
+  if (cur === null || cur === undefined || prev === null || prev === undefined) return `<span class="delta flat">${T.noPrev}</span>`;
   const d = +(cur - prev).toFixed(digits);
-  if (d === 0) return `<span class="delta flat">前回と同じ</span>`;
+  if (d === 0) return `<span class="delta flat">${T.same}</span>`;
   const up = d > 0;
-  return `<span class="delta ${up === goodWhenUp ? "up" : "down"}">${up ? "+" : "−"}${fmt(Math.abs(d), digits)}${unit}（前回比）</span>`;
+  return `<span class="delta ${up === goodWhenUp ? "up" : "down"}">${up ? "+" : "−"}${fmt(Math.abs(d), digits)}${unit}${T.vsPrev}</span>`;
 }
+const small = (u) => (u ? `<small>${u}</small>` : "");
 const tiles = (a, p) => `<div class="tiles">
-  <div class="card"><div class="label">テストの成功率</div><div class="big">${a.rate === null ? "―" : fmt(a.rate, 1)}<small>%</small></div>${delta(a.rate, p && p.rate, "pt", 1)}</div>
-  <div class="card"><div class="label">成功した実行</div><div class="big">${a.runs_succeeded}<small>回</small></div>${delta(a.runs_succeeded, p && p.runs_succeeded, "回")}</div>
-  <div class="card"><div class="label">失敗した実行</div><div class="big ${a.runs_failed ? "ng" : ""}">${a.runs_failed}<small>回</small></div>${delta(a.runs_failed, p && p.runs_failed, "回", 0, false)}</div>
-  <div class="card"><div class="label">要確認の実行</div><div class="big ${a.runs_unresolved ? "rv" : ""}">${a.runs_unresolved}<small>回</small></div>${delta(a.runs_unresolved, p && p.runs_unresolved, "回", 0, false)}</div>
+  <div class="card"><div class="label">${T.rate}</div><div class="big">${a.rate === null ? "―" : fmt(a.rate, 1)}<small>%</small></div>${delta(a.rate, p && p.rate, T.pt, 1)}</div>
+  <div class="card"><div class="label">${T.ok}</div><div class="big">${a.runs_succeeded}${small(T.times)}</div>${delta(a.runs_succeeded, p && p.runs_succeeded, T.times)}</div>
+  <div class="card"><div class="label">${T.ng}</div><div class="big ${a.runs_failed ? "ng" : ""}">${a.runs_failed}${small(T.times)}</div>${delta(a.runs_failed, p && p.runs_failed, T.times, 0, false)}</div>
+  <div class="card"><div class="label">${T.rv}</div><div class="big ${a.runs_unresolved ? "rv" : ""}">${a.runs_unresolved}${small(T.times)}</div>${delta(a.runs_unresolved, p && p.runs_unresolved, T.times, 0, false)}</div>
 </div>`;
 // 「失敗あり」「要確認あり」の印
-const pills = (a) => (a.runs_failed ? '<span class="pill">失敗あり</span>' : "") + (a.runs_unresolved ? '<span class="pill rv">要確認あり</span>' : "");
+const pills = (a) => (a.runs_failed ? `<span class="pill">${T.hasNg}</span>` : "") + (a.runs_unresolved ? `<span class="pill rv">${T.hasRv}</span>` : "");
 
 let body;
 if (D.mode === "single") {
   const P = D.projects[0];
-  body = `<header><div class="title"><small>MagicPod デイリーテストレポート</small>${esc(P.project)}</div><div class="meta">${period}</div></header>
-    ${P.cur.batch_runs ? tiles(P.cur, P.prev) + `<div class="sub">一括実行 ${P.cur.batch_runs}回、テストの実行 ${fmt(P.cur.runs_succeeded + P.cur.runs_failed + P.cur.runs_unresolved)}回</div>`
-      : `<div class="empty">この期間に一括実行はありませんでした</div>`}`;
+  body = `<header><div class="title"><small>${T.head}</small>${esc(P.project)}</div><div class="meta">${period}</div></header>
+    ${P.cur.batch_runs ? tiles(P.cur, P.prev) + `<div class="sub">${T.sub(P.cur.batch_runs, P.cur.runs_succeeded + P.cur.runs_failed + P.cur.runs_unresolved)}</div>`
+      : `<div class="empty">${T.empty}</div>`}`;
 } else if (D.mode === "cards") {
   // 失敗があるプロジェクトを先に、一括実行がなかったプロジェクトを後ろに
   // 一括実行がなかったプロジェクトはカードにせず、下に1行でまとめる（空のカードで場所を取らないため）
   const active = D.projects.filter((P) => P.cur.batch_runs).sort((a, b) => (b.cur.runs_failed ? 2 : b.cur.runs_unresolved ? 1 : 0) - (a.cur.runs_failed ? 2 : a.cur.runs_unresolved ? 1 : 0));
   const idle = D.projects.filter((P) => !P.cur.batch_runs);
-  body = `<header><div class="title"><small>MagicPod デイリーテストレポート</small>${esc(D.org)}（${D.projects.length}プロジェクト）</div><div class="meta">${period}</div></header>
-    ${active.length ? "" : '<div class="empty">この期間に一括実行はありませんでした</div>'}
+  body = `<header><div class="title"><small>${T.head}</small>${T.nProjects(esc(D.org), D.projects.length)}</div><div class="meta">${period}</div></header>
+    ${active.length ? "" : `<div class="empty">${T.empty}</div>`}
     <div class="pgrid">${active.map((P) => `<div class="card pcard">
       <div class="pname"><span class="n">${esc(P.project)}</span>${pills(P.cur)}</div>
-      <div class="rate">${P.cur.rate === null ? "―" : fmt(P.cur.rate, 1)}<small>%</small></div>${delta(P.cur.rate, P.prev && P.prev.rate, "pt", 1)}
-      <div class="nums"><div>成功<b>${P.cur.runs_succeeded}回</b></div><div>失敗<b class="${P.cur.runs_failed ? "ng" : ""}">${P.cur.runs_failed}回</b></div><div>要確認<b class="${P.cur.runs_unresolved ? "rv" : ""}">${P.cur.runs_unresolved}回</b></div><div>一括実行<b>${P.cur.batch_runs}回</b></div></div></div>`).join("")}</div>
-    ${idle.length ? `<div class="sub">一括実行がなかったプロジェクト：${idle.map((P) => esc(P.project)).join("、")}</div>` : ""}`;
+      <div class="rate">${P.cur.rate === null ? "―" : fmt(P.cur.rate, 1)}<small>%</small></div>${delta(P.cur.rate, P.prev && P.prev.rate, T.pt, 1)}
+      <div class="nums"><div>${T.okS}<b>${n(P.cur.runs_succeeded)}</b></div><div>${T.ngS}<b class="${P.cur.runs_failed ? "ng" : ""}">${n(P.cur.runs_failed)}</b></div><div>${T.rvS}<b class="${P.cur.runs_unresolved ? "rv" : ""}">${n(P.cur.runs_unresolved)}</b></div><div>${T.batch}<b>${n(P.cur.batch_runs)}</b></div></div></div>`).join("")}</div>
+    ${idle.length ? `<div class="sub">${T.idle}${idle.map((P) => esc(P.project)).join(T.sep)}</div>` : ""}`;
 } else {
-  const T = D.total;
-  body = `<header><div class="title"><small>MagicPod デイリーテストレポート</small>${esc(D.org)}（${D.projects.length}プロジェクト）</div><div class="meta">${period}</div></header>
-    ${tiles(T, D.prevTotal)}
-    <table><tr><th>プロジェクト</th><th>成功率</th><th>成功</th><th>失敗</th><th>要確認</th><th>一括実行</th></tr>
+  const TT = D.total;
+  body = `<header><div class="title"><small>${T.head}</small>${T.nProjects(esc(D.org), D.projects.length)}</div><div class="meta">${period}</div></header>
+    ${tiles(TT, D.prevTotal)}
+    <table><tr>${T.cols.map((c) => `<th>${c}</th>`).join("")}</tr>
     ${D.projects.map((P) => P.cur.batch_runs ? `<tr><td>${esc(P.project)}${pills(P.cur)}</td>
-      <td>${P.cur.rate === null ? "―" : fmt(P.cur.rate, 1) + "%"}</td><td>${P.cur.runs_succeeded}回</td>
-      <td class="${P.cur.runs_failed ? "ng" : ""}">${P.cur.runs_failed}回</td><td class="${P.cur.runs_unresolved ? "rv" : ""}">${P.cur.runs_unresolved}回</td><td>${P.cur.batch_runs}回</td></tr>`
-      : `<tr><td>${esc(P.project)}</td><td class="none" colspan="5">この期間に一括実行なし</td></tr>`).join("")}
+      <td>${P.cur.rate === null ? "―" : fmt(P.cur.rate, 1) + "%"}</td><td>${n(P.cur.runs_succeeded)}</td>
+      <td class="${P.cur.runs_failed ? "ng" : ""}">${n(P.cur.runs_failed)}</td><td class="${P.cur.runs_unresolved ? "rv" : ""}">${n(P.cur.runs_unresolved)}</td><td>${n(P.cur.batch_runs)}</td></tr>`
+      : `<tr><td>${esc(P.project)}</td><td class="none" colspan="5">${T.noneRow}</td></tr>`).join("")}
     </table>`;
 }
-document.getElementById("root").innerHTML = body + `<footer><span>成功・失敗・要確認は、テストを実行した回数。成功率＝成功 ÷（成功＋失敗＋要確認）。日は日本時間</span><span>データ：MagicPod MCP サーバー</span></footer>`;
+document.getElementById("root").innerHTML = body + `<footer><span>${T.foot}</span><span>${T.src}</span></footer>`;
 // run.sh が画像の高さを決めるのに使う
 document.title = "h=" + Math.ceil(document.querySelector(".page").getBoundingClientRect().bottom);
 </script>

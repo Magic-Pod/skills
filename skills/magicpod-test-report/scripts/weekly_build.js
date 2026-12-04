@@ -1,6 +1,7 @@
 // 週次テストレポートの集計
 // 設定は URL の ?の後ろで受け取る: store（記録の保存先・フルパス）、org、project、week_end（土曜の日付）、
 //   data（ダッシュボードに入れるデータの範囲。full＝全部入れる〔省略したとき〕／numbers＝数字だけ）
+//   lang（画像・ダッシュボード・データの中の決まった文言〔ヘルススコアの項目名・改善の目安・曜日〕の言語。ja〔省略したとき〕／en）
 //   numbers のときは、テストケース名・AI 失敗分析のひと言・テストへのリンクを、データを作る段階で落とす
 //   （dashboard_tests.json は空、weekly.json の tests は件数を数えるための kind と new だけ）。失敗・不安定なテストの件数は summary に入る
 // ページに置く結果（run.sh がファイルにする）:
@@ -9,33 +10,44 @@
 //   dashboard_summary.json・dashboard_tests.json・dashboard_daily.json・dashboard_health.json  ダッシュボードのデータ
 //   dashboard.html         HTML 1ファイル版のダッシュボード（データ入り。claude.ai がない環境向け。data=numbers ならテストケース名は入らない）
 const TREND_WEEKS = 8, HEALTH_WEEKS = 4, MAX_ANALYSIS = 10;
+// ヘルススコアの項目（キーと、言語ごとの名前）
 const HEALTH_ITEMS = [
-  ["executed_tests_percentage_score_for_batch", "実行されたテストの率"],
-  ["success_or_unresolved_test_runs_percentage_score_for_batch", "成功率"],
-  ["shared_step_percentage_score", "共有ステップの率"],
-  ["stable_locator_percentage_score", "安定したロケータの率"],
-  ["num_of_test_cases_score", "テストケース数"],
-  ["long_test_cases_percentage_score", "長すぎないテストの率"],
-  ["num_of_members_score", "メンバー数"],
+  ["executed_tests_percentage_score_for_batch", { ja: "実行されたテストの率", en: "Executed tests rate" }],
+  ["success_or_unresolved_test_runs_percentage_score_for_batch", { ja: "成功率", en: "Success rate" }],
+  ["shared_step_percentage_score", { ja: "共有ステップの率", en: "Shared steps rate" }],
+  ["stable_locator_percentage_score", { ja: "安定したロケータの率", en: "Stable locators rate" }],
+  ["num_of_test_cases_score", { ja: "テストケース数", en: "Number of test cases" }],
+  ["long_test_cases_percentage_score", { ja: "長すぎないテストの率", en: "Not-too-long tests rate" }],
+  ["num_of_members_score", { ja: "メンバー数", en: "Number of members" }],
 ];
 const IMPROVEMENT_TEXT = {
-  more_tests_for_batch: "一括実行するテストを {current}件 → {required}件",
-  more_tests: "テストケースを {current}件 → {required}件",
-  more_frequent_batch_runs: "一括実行を 週{current}回 → {required}回",
-  more_shared_steps: "共有ステップを {current}個 → {required}個",
-  more_members: "メンバーを {current}人 → {required}人",
+  ja: {
+    more_tests_for_batch: "一括実行するテストを {current}件 → {required}件",
+    more_tests: "テストケースを {current}件 → {required}件",
+    more_frequent_batch_runs: "一括実行を 週{current}回 → {required}回",
+    more_shared_steps: "共有ステップを {current}個 → {required}個",
+    more_members: "メンバーを {current}人 → {required}人",
+  },
+  en: {
+    more_tests_for_batch: "Tests in batch runs: {current} → {required}",
+    more_tests: "Test cases: {current} → {required}",
+    more_frequent_batch_runs: "Batch runs per week: {current} → {required}",
+    more_shared_steps: "Shared steps: {current} → {required}",
+    more_members: "Members: {current} → {required}",
+  },
 };
-const WEEKDAYS = "月火水木金土日";
-const mdLabel = (s) => `${+s.slice(5, 7)}/${+s.slice(8, 10)}`;
+const WEEKDAYS = { ja: ["月", "火", "水", "木", "金", "土", "日"], en: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"] };
+const LIST_SEP = { ja: "、", en: "; " };
+const mdLabel = (s, lang = "ja") => MP.mdOf(lang, +s.slice(5, 7), +s.slice(8, 10));
 
-function hint(item) {
+function hint(item, lang = "ja") {
   const out = [];
   for (const imp of item.improvements || []) {
-    const tpl = IMPROVEMENT_TEXT[imp.type];
-    const t = tpl ? tpl.replace("{current}", imp.current).replace("{required}", imp.required) : `${imp.type}：${imp.current} → ${imp.required}`;
+    const tpl = IMPROVEMENT_TEXT[lang][imp.type];
+    const t = tpl ? tpl.replace("{current}", imp.current).replace("{required}", imp.required) : `${imp.type}: ${imp.current} → ${imp.required}`;
     if (!out.includes(t)) out.push(t);
   }
-  return out.join("、");
+  return out.join(LIST_SEP[lang]);
 }
 const testRow = (c, kind, newCases) => ({
   kind, number: c.number, name: c.name, succeeded: c.succeeded, failed: c.failed, runs: c.runs, new: newCases.has(c.number),
@@ -44,7 +56,7 @@ const testRow = (c, kind, newCases) => ({
 });
 
 function compute(ctx, end) {
-  const { pdir, org, project, first, generatedAt } = ctx;
+  const { pdir, org, project, first, generatedAt, lang } = ctx;
   const start = MP.addDays(end, -6);
   const agg = (s, e) => MP.aggregate(pdir, s, e, { org, project });
   const cur = agg(start, end), prev = agg(MP.addDays(start, -7), MP.addDays(end, -7));
@@ -68,7 +80,7 @@ function compute(ctx, end) {
   for (let j = TREND_WEEKS - 1; j >= 0; j--) {
     const we = MP.addDays(end, -7 * j);
     const a = first && we >= first ? agg(MP.addDays(we, -6), we) : null;
-    trend.push({ week_end: we, label: mdLabel(we), rate: a && a.batch_runs ? a.rate : null,
+    trend.push({ week_end: we, label: mdLabel(we, lang), rate: a && a.batch_runs ? a.rate : null,
       cases_succeeded: a ? a.cases_succeeded : null, cases_failed: a ? a.cases_failed : null, cases_unresolved: a ? a.cases_unresolved : null });
   }
 
@@ -76,21 +88,21 @@ function compute(ctx, end) {
   const hdata = hweeks.map((d) => MP.loadJson(`${pdir}/health/${d}.json`));
   const latest = hdata[hdata.length - 1];
   const health = {
-    weeks: hweeks.map((d, i) => ({ week_end: d, label: mdLabel(d), score: hdata[i] ? hdata[i].score : null })),
+    weeks: hweeks.map((d, i) => ({ week_end: d, label: mdLabel(d, lang), score: hdata[i] ? hdata[i].score : null })),
     items: HEALTH_ITEMS.map(([k, n]) => ({
-      key: k, name: n, max: latest?.breakdown?.[k]?.max ?? null,
+      key: k, name: n[lang], max: latest?.breakdown?.[k]?.max ?? null,
       values: hdata.map((h) => (h && h.breakdown && k in h.breakdown ? h.breakdown[k].value : null)),
-      hint: latest && latest.breakdown && k in latest.breakdown ? hint(latest.breakdown[k]) : "",
+      hint: latest && latest.breakdown && k in latest.breakdown ? hint(latest.breakdown[k], lang) : "",
     })),
   };
   const daily = [];
   for (let i = 0; i < 7; i++) {
     const d = MP.addDays(start, i), x = cur.daily[d];
-    daily.push({ date: d, weekday: WEEKDAYS[MP.weekdayMon0(d)], cases_succeeded: x.cases_ok, cases_failed: x.cases_ng, cases_unresolved: x.cases_rv, runs_succeeded: x.succeeded, runs_failed: x.failed, runs_unresolved: x.unresolved });
+    daily.push({ date: d, weekday: WEEKDAYS[lang][MP.weekdayMon0(d)], cases_succeeded: x.cases_ok, cases_failed: x.cases_ng, cases_unresolved: x.cases_rv, runs_succeeded: x.succeeded, runs_failed: x.failed, runs_unresolved: x.unresolved });
   }
   const pv = (k) => (prevKnown ? prev[k] : null);
   const data = {
-    org, project, week: { start, end }, generated_at: generatedAt,
+    org, project, lang, week: { start, end }, generated_at: generatedAt,
     summary: {
       rate: cur.rate, prev_rate: pv("rate"), runs_succeeded: cur.runs_succeeded, runs_failed: cur.runs_failed,
       prev_runs_succeeded: pv("runs_succeeded"), prev_runs_failed: pv("runs_failed"),
@@ -112,6 +124,7 @@ function compute(ctx, end) {
 
 function buildWeekly() {
   const q = MP.params();
+  const lang = MP.lang();
   for (const k of ["store", "org", "project", "week_end"]) if (!q[k]) throw new Error(`設定 ${k} がありません`);
   const scope = q.data || "full";
   if (!["full", "numbers"].includes(scope)) throw new Error(`data は full か numbers にしてください: ${q.data}`);
@@ -123,7 +136,7 @@ function buildWeekly() {
   MP.requireFresh(pdir, q.project);  // その回に MagicPod MCP サーバーから取り直した記録だけで作る
   const p = (n) => String(n).padStart(2, "0"), j = new Date(Date.now() + 9 * 3600000);
   const generatedAt = `${j.getUTCFullYear()}-${p(j.getUTCMonth() + 1)}-${p(j.getUTCDate())}T${p(j.getUTCHours())}:${p(j.getUTCMinutes())}:${p(j.getUTCSeconds())}+09:00`;
-  const ctx = { pdir, org: q.org, project: q.project, first: state.initial_from || null, generatedAt };
+  const ctx = { pdir, org: q.org, project: q.project, first: state.initial_from || null, generatedAt, lang };
   const [data, targets] = compute(ctx, end);
 
   // ダッシュボード用。記録が始まった週から、この週までの全部の週
@@ -148,7 +161,7 @@ function buildWeekly() {
     HEALTH_ITEMS.forEach(([k, n], order) => {
       if (h.breakdown && k in h.breakdown) {
         const it = h.breakdown[k];
-        dash.health.push({ project: q.project, id: `${h.end}-${k}`, week_end: h.end, item: n, order, value: it.value, max: it.max, hint: hint(it), score: h.score });
+        dash.health.push({ project: q.project, id: `${h.end}-${k}`, week_end: h.end, item: n[lang], order, value: it.value, max: it.max, hint: hint(it, lang), score: h.score });
       }
     });
   }
@@ -163,8 +176,9 @@ function buildWeekly() {
   // データの中の「<」は < にして、ページの <script> を途中で閉じないようにする
   const tpl = MP.readText("dashboard_standalone.html");
   if (!tpl || !tpl.includes("/*__DATA__*/null")) throw new Error("dashboard_standalone.html が見つかりません（weekly.html と同じフォルダに置いてください）");
-  const payload = { project: q.project, org: q.org, scope, summary: dash.summary, tests: dash.tests, daily: dash.daily, health: dash.health };
-  const html = tpl.replace("/*__DATA__*/null", () => JSON.stringify(payload).replace(/</g, "\\u003c"));
+  const payload = { project: q.project, org: q.org, lang, scope, summary: dash.summary, tests: dash.tests, daily: dash.daily, health: dash.health };
+  // ページの言語（<html lang>）も合わせる
+  const html = tpl.replace('<html lang="ja">', `<html lang="${lang}">`).replace("/*__DATA__*/null", () => JSON.stringify(payload).replace(/</g, "\\u003c"));
   MP.emitText("dashboard", html, "text/html");
   MP.emit("weekly", data);
   MP.emit("analysis_targets", targets);

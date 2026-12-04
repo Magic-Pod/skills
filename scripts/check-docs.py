@@ -5,6 +5,7 @@
   - README の English と日本語の両方の表に、すべてのスキルが載っているか
   - SKILL.md の description が「英語 / 日本語」の形になっているか
   - SKILL.md の description が 1,024 文字以内で、YAML として途中で切れない書き方になっているか
+  - SKILL.md に「## 出力の言語」の節があるか（本文が日本語でも、成果物はユーザーの言語で出すため）
 
   python3 scripts/check-docs.py
 """
@@ -80,6 +81,13 @@ for skill in skills:
         errors.append(f"{path.relative_to(ROOT)}: description の「 / 」より前は英語だけにしてください。")
     if not JA_CHARS.search(ja):
         errors.append(f"{path.relative_to(ROOT)}: description の「 / 」より後ろに日本語を書いてください。")
+
+# 出力の言語
+for skill in skills:
+    path = ROOT / "skills" / skill / "SKILL.md"
+    text = path.read_text(encoding="utf-8")
+    if not re.search(r"^## 出力の言語\s*$", text, re.MULTILINE):
+        errors.append(f"{path.relative_to(ROOT)}: 「## 出力の言語」の節がありません。ほかのスキルの SKILL.md からそのまま写してください（CONTRIBUTING.md の Language）。")
 
 if errors:
     print("\n".join(errors), file=sys.stderr)

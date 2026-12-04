@@ -1,0 +1,37 @@
+{
+  "_使い方": "英語版（lang=en）。週次スキルの手順「ダッシュボードを新しく作る」で、datasets.json の代わりに使う（files/index.html は同じフォルダの index_en.html）。置き換えと書き方は datasets.json と同じ。この _使い方 は書かない。datasets.json を直したら、このファイルも同じように直す",
+  "dash/meta": { "title": "__PROJECT__ test status" },
+  "datasets/projects": {
+    "title": "MagicPod projects you are a member of",
+    "description": "Projects the viewer can see in MagicPod. Used only to check whether the viewer is a member of __PROJECT__",
+    "source": { "kind": "call", "connector": "MagicPod", "tool": "list_projects", "args": { "organization_name": "__ORG__" } }
+  },
+  "datasets/w_summary": {
+    "title": "__PROJECT__ results by week",
+    "description": "Per week: success rate (counted by test runs), succeeded/failed/unresolved test runs (success rate = succeeded ÷ the total of the three), succeeded/failed test cases (last result in the week), failed/flaky/unresolved tests, batch runs, health score (with last week's values), and data scope (data_scope)",
+    "schedule": "Replaced every week by the weekly test report",
+    "source": { "kind": "file", "name": "dashboard_summary.json", "url": "__URL_SUMMARY__", "format": "json" },
+    "updated": { "at": "__NOW__", "by": "Claude (weekly test report)" }
+  },
+  "datasets/w_tests": {
+    "title": "__PROJECT__ failed and flaky tests",
+    "description": "Per week: failed, flaky, and unresolved tests (test case name, counts, short AI failure analysis, links, new mark). Empty when the data scope is numbers only",
+    "schedule": "Replaced every week by the weekly test report",
+    "source": { "kind": "file", "name": "dashboard_tests.json", "url": "__URL_TESTS__", "format": "json" },
+    "updated": { "at": "__NOW__", "by": "Claude (weekly test report)" }
+  },
+  "datasets/w_daily": {
+    "title": "__PROJECT__ results by day of the week",
+    "description": "Per week and day: succeeded/failed/unresolved test runs (and test cases counted by the last result of the day)",
+    "schedule": "Replaced every week by the weekly test report",
+    "source": { "kind": "file", "name": "dashboard_daily.json", "url": "__URL_DAILY__", "format": "json" },
+    "updated": { "at": "__NOW__", "by": "Claude (weekly test report)" }
+  },
+  "datasets/w_health": {
+    "title": "__PROJECT__ health score breakdown",
+    "description": "Per week: health score and the score, max, and improvement hints for its 7 items (calculated by MagicPod, UTC)",
+    "schedule": "Replaced every week by the weekly test report",
+    "source": { "kind": "file", "name": "dashboard_health.json", "url": "__URL_HEALTH__", "format": "json" },
+    "updated": { "at": "__NOW__", "by": "Claude (weekly test report)" }
+  }
+}

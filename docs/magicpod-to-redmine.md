@@ -20,6 +20,7 @@ MagicPod ──(MagicPod MCP サーバー)──▶ AI エージェント ──
 - **書き込む前に確認できる** — 起票・追記の予定を dry-run で表示し、確認してから書き込みます。
 - **チケットの書式を自由に変えられる** — 件名・本文・トラッカー・カスタムフィールドなどをテンプレートで変更できます。エージェントに「件名を【自動テスト】から始めて」と頼むこともできます。
 - **Textile / Markdown（CommonMark）の両方に対応**
+- **日本語・英語のチケットに対応** — エージェントは、依頼した人の言語（英語で頼めば英語）でチケットを書きます。チームで言語を固定することもできます。
 
 ## 起票されるチケットの例
 
@@ -99,7 +100,10 @@ export REDMINE_API_KEY="xxxxxxxxxxxxxxxx"           # 連携用ユーザーの A
 export REDMINE_PROJECT_ID="qa-automation"           # 起票先プロジェクトの識別子
 export REDMINE_TEXT_FORMAT=textile                  # textile または markdown（CommonMark も markdown）
 export REDMINE_TRACKER_ID=1                         # 任意: 起票するトラッカーの ID
+export REDMINE_LANG=en                              # 任意: チケットの言語を固定する（ja または en）
 ```
+
+`REDMINE_LANG` を設定しない場合、エージェントは依頼した人の言語でチケットを書きます（日本語・英語以外の言語なら英語）。
 
 > [!IMPORTANT]
 > `REDMINE_TEXT_FORMAT` は Redmine のテキスト書式に必ず合わせてください。合っていないと、チケットの見出しやリンクが記号のまま表示されます。この設定は API では読み取れないため、接続確認が成功しても合っているとは限りません。
@@ -169,7 +173,8 @@ Redmine のチケットに再現手順も書くようにして
 自分で編集する場合は、次のコマンドでテンプレートの雛形をコピーします。
 
 ```bash
-python3 <スキルのフォルダ>/scripts/redmine_sync.py init   # ./.magicpod-redmine/ にコピー
+python3 <スキルのフォルダ>/scripts/redmine_sync.py init             # ./.magicpod-redmine/ にコピー
+python3 <スキルのフォルダ>/scripts/redmine_sync.py init --lang en   # 英語のテンプレートをコピー
 ```
 
 | ファイル | 内容 |
@@ -208,6 +213,7 @@ S=skills/magicpod-to-redmine/scripts/redmine_sync.py
 python3 $S check                                          # 接続と権限の確認
 python3 $S meta                                           # トラッカー・優先度・カスタムフィールドなどの ID 一覧
 python3 $S preview --input failures.json                  # チケットの見た目を確認（Redmine には接続しない）
+python3 $S preview --input failures.json --lang en        # 英語のチケットで確認（sync などにも付けられる）
 python3 $S sync --input failures.json --dry-run           # 起票・追記の予定を確認
 python3 $S sync --input failures.json                     # 実行
 python3 $S set-pattern-mode merge|split                   # 複数の実行パターンで失敗したときの扱いを保存

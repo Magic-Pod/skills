@@ -11,12 +11,19 @@ MagicPodのデータは **MagicPod MCPコネクタ** で取得し、Redmineへ�
 
 同じテストケースが失敗し続けるたびにチケットが増えると、Redmine側が重複チケットで埋まり運用が破綻する。そのためスクリプトは「同じテストケースの未完了チケットがあれば注記を追記、なければ新規起票」という動きをする。
 
+## 出力の言語
+
+- ユーザーへの返事・質問・レポート・作るファイル・MagicPod などに書き込む文言（テストケース名・コメント・説明欄など）は、すべて**ユーザーの言語**で書く。ユーザーの言語は、ユーザーが書いたメッセージの言語で決める（英語で頼まれたら英語）。
+- このファイル・references・テンプレートが日本語で書かれていても、それにつられて日本語で出さない。見出し・表の列名・決まった文言も、ユーザーの言語に訳して使う。
+- ユーザーが言語を指定したときは、それに従う。MagicPod にすでにある名前（テストケース名・コマンド名・画面の表示など）を引くときは元の表記のまま書き、必要なら訳を添える。
+- ヘルプセンターのリンクは、英語のユーザーには英語版（`/hc/en-us/articles/{ID}`）、日本語のユーザーには日本語版（`/hc/ja/articles/{ID}`）を案内する。
+
 ## 前提
 
 - MagicPod MCP コネクタが接続されていること（`list_batch_runs` などが呼べる）
 - 環境変数（詳細は `references/configuration.md`）
   - 必須: `REDMINE_URL`, `REDMINE_API_KEY`, `REDMINE_PROJECT_ID`
-  - 任意: `REDMINE_TEXT_FORMAT`(markdown|textile)、`REDMINE_TRACKER_ID` など
+  - 任意: `REDMINE_TEXT_FORMAT`(markdown|textile)、`REDMINE_LANG`(ja|en)、`REDMINE_TRACKER_ID` など
 - チケットの件名・本文・項目はテンプレートで決まる（`references/customization.md`）。
   ユーザーがカスタマイズしていれば `./.magicpod-redmine/` などにあり、スクリプトが自動で使う。
   作業フォルダに `./.magicpod-redmine/` が無ければ `~/.config/magicpod-redmine/`（全プロジェクト共通）、
@@ -32,6 +39,21 @@ MagicPodのデータは **MagicPod MCPコネクタ** で取得し、Redmineへ�
 この設定は Redmine の API では読み取れず、`check` が成功しても書式が合っているとは限らない。
 合っていないと、見出しやリンクが記号のまま表示されて全チケットの見た目が崩れる。
 古いRedmineや社内サーバーのRedmineは Textile のことが多い。分からない場合は管理者に確認してもらう。
+
+**チケットの言語はユーザーの言語に合わせる。** チケットの件名・本文・注記は、同梱テンプレートの `ja`（既定）か `en` で書かれる。
+`check` / `preview` / `sync` の出力の `lang` が使われる言語、`lang_source` がその決まり方である。
+
+- `lang_source` が `default`（何も設定されていない）なら、`preview` / `sync` / `check` に毎回 `--lang` を付けてユーザーの言語にする
+  （ユーザーが英語で書いていれば `--lang en`、日本語なら `--lang ja`）。日本語・英語以外のユーザーには `--lang en` を使う。
+- `lang_source` が `REDMINE_LANG` か `config.json` なら、チームが決めた言語なので `--lang` を付けずにそれに従う。
+  ユーザーの言語と違う場合は、そのことを一言伝える。
+- ユーザーが「チケットは日本語で」のように言語を指定したら、それに従って `--lang` を付ける。
+  今後もずっとその言語にしたいと言われたら、利用者用の `config.json` の `"lang"` に保存する（`references/customization.md`）。
+- 出力の `templates` が利用者用のテンプレート（`./.magicpod-redmine/` など）を指していて、その中身が `lang` と違う言語で
+  書かれていれば、利用者のテンプレートが優先されるのでその言語のままになる。ユーザーに伝え、必要ならテンプレートを直す。
+- `failures.json` に自分で書く文言（`failed_step` の `ステップ 8:` や `（ログ: ...）`、`failure_ui` の整形など）も
+  `lang` の言語で書く（英語なら `Step 8: ... (log: ...)`）。MagicPod から取ったテストケース名・エラーメッセージ・
+  失敗分析などの値は、訳さずそのまま入れる。
 
 ## スクリプトの実行方法
 
@@ -94,11 +116,12 @@ MagicPodのデータは **MagicPod MCPコネクタ** で取得し、Redmineへ�
      `[ステップ番号] コマンド` が出る（`[0]` はブラウザ/アプリ起動）。最初の `Error:` 行の直前にある `[N]` 行が失敗したステップ。
    - **`failed_step`:** 次の条件を両方満たすときは、`human_readable_steps` のN行目（表と空行を除いて数える）を使い、
      ログのコマンドを括弧で添える。例: `ステップ 8: Click 領域(45)(xpath=//a[text()='Yahoo! JAPAN'])（ログ: click([領域(45)], {})）`
+     （`lang` が `en` なら `Step 8: Click 領域(45)(...) (log: click([領域(45)], {}))`）
      （2026-11 時点で、ログの `[N]` と `human_readable_steps` のN行目が対応することを確認済み）
      - 表と空行を除いた行数が `step_count` と一致する
      - ステップ番号に `.` が無い（`[8.2]` のような共有ステップ内部の番号は1行と対応しない）
 
-     満たさないときはログのコマンドだけを使う（`ステップ 8.2: click([...], {})`）。
+     満たさないときはログのコマンドだけを使う（`ステップ 8.2: click([...], {})`。`en` なら `Step 8.2: ...`）。
      開発者が読むので、対応が確かなときだけ読みやすい形にし、推測で行を当てはめない。
    - **`error_message`:** ログの `Error: ...` 行（`result` を呼んだ場合は `failed_lines[].message` も。同じ内容なら1つでよい）。
    - **`data_pattern_values`:** データ駆動なら、表のN番目のデータ行を `{"dp_url": "https://..."}` のように
@@ -229,6 +252,7 @@ python3 scripts/redmine_sync.py sync --input failures.json
 
 1. ユーザー用のテンプレートフォルダがなければ `python3 scripts/redmine_sync.py init` で作る
    （既定は作業フォルダの `./.magicpod-redmine/`。全プロジェクト共通にしたいと言われたら `--dir ~/.config/magicpod-redmine`）。
+   英語のチケットにするなら `--lang en` を付ける（英語のテンプレートがコピーされ、`config.json` の `lang` も `en` になる）。
    スキル同梱の `assets/templates/` は直接編集しない。スキルを更新したときに変更が消えるため。
 2. `references/customization.md` の書式に従い、`subject.txt` / `description.md`（Textileなら `.textile`） /
    `note.md` / `config.json` を編集する。本文を変えたら、追記用の `note` も合わせるか検討する。

@@ -26,9 +26,11 @@ Do not change the plugin name (`name` in `.claude-plugin/plugin.json`) or the ma
 - Write `description` in SKILL.md in both English and Japanese: English first, then ` / `, then Japanese. The description decides when the skill is used, so include example requests in both languages.
 - Keep `description` on one line and within 1,024 characters (the Agent Skills limit). Do not use ` #` (a space before `#`) or `: ` (a colon and a space) in it. In YAML, ` #` starts a comment, so everything after it is dropped, and `: ` breaks the file.
 - Write the body of SKILL.md in Japanese.
+- Every SKILL.md must have the `## 出力の言語` (output language) section near the top. Copy it from another skill. It tells the AI to write everything it produces (replies, reports, files, and text written into MagicPod or other tools) in the user's language, even though the SKILL.md body and templates are in Japanese.
+- If a script or template writes fixed text into an output (reports, images, tickets, etc.), support both English and Japanese, and let the AI choose the one that matches the user's language.
 - Write README in both English and Japanese, and CONTRIBUTING in English.
 
-The README and description rules are checked automatically (`scripts/check-docs.py`). The check only looks at the form (English before ` / `, Japanese after it), not at the meaning.
+The README and description rules, and the `## 出力の言語` section, are checked automatically (`scripts/check-docs.py`). The check only looks at the form (English before ` / `, Japanese after it), not at the meaning.
 
 ## Adding a skill
 
@@ -57,7 +59,7 @@ These checks run when a pull request is opened and when `main` is updated:
 2. Claude Code plugin definitions (`.claude-plugin/plugin.json` / `marketplace.json`)
 3. Discoverability (skills can still be found and installed after folders are moved)
 4. Naming rules (`scripts/check-naming.sh`; see "Naming rules" above)
-5. README and description (`scripts/check-docs.py`; every skill is in both README tables, and each description is written as "English / Japanese", within 1,024 characters, without ` #` or `: `)
+5. README and description (`scripts/check-docs.py`; every skill is in both README tables, and each description is written as "English / Japanese", within 1,024 characters, without ` #` or `: `, and every SKILL.md has the `## 出力の言語` section)
 6. Shared scripts (`scripts/check-shared-scripts.sh`; copies of the same script in different skills are identical)
 7. Version (`scripts/check-version.sh`; if `skills/` or `.claude-plugin/` changed, `version` in plugin.json must be higher than on `main`. Without this, users who already installed the plugin do not get the update)
 8. Internal information (`scripts/check-internal-info.sh`; also checks the pull request title and description)

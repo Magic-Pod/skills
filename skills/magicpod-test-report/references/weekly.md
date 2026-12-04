@@ -55,7 +55,7 @@ SKILL.md の「全体の流れ」から読む。
 `references/collect.md` の手順1・2・4（一括実行とテスト結果、テストケース一覧、取り込み）を行う。あわせて手順3で、end の週とその前の3週（直近4週）のヘルススコアのうち、記録にない週を取る。
 
 ### 3. 集計する
-`bash <このフォルダ>/scripts/run.sh <このフォルダ>/scripts/weekly.html "store=<記録の保存先>&org=<組織名>&project=<プロジェクト名>&week_end=<end>&data=<full か numbers>" <作業フォルダ> summary`（`data` を省くと full）
+`bash <このフォルダ>/scripts/run.sh <このフォルダ>/scripts/weekly.html "store=<記録の保存先>&org=<組織名>&project=<プロジェクト名>&week_end=<end>&data=<full か numbers>&lang=<ja か en>" <作業フォルダ> summary`（`data` を省くと full。`lang` は設定のレポートの言語〔SKILL.md の「レポートの言語」〕。省くと ja。サマリー画像・HTML 版のダッシュボード・`dashboard_*.json` の中の決まった文言〔ヘルススコアの項目名・改善の目安・曜日〕がその言語になる）
 
 作業フォルダに次ができる。
 | ファイル | 中身 |
@@ -79,10 +79,10 @@ Slack より先に行う（リンクを開いたときに、今週の分が見�
 ### 7. Slack に送る
 送り先と添える文をユーザーに見せ、許可をもらってから送る。
 1. **サマリー画像を送る**：`slack_get_file_upload_url` → `curl -s -X POST "$URL" -H "Content-Type: image/png" --data-binary @summary.png` → `slack_complete_file_upload`（ツール名は Slack 公式の MCP サーバーの例。ほかの MCP サーバーでは、同じ働きのツールを使う）
-2. **添える文**（1通だけ）
-   - 1行目：`MagicPod 週次テストレポート（<プロジェクト名>・<M/D>〜<M/D>）`
-   - 2行目：目立つ変化を1行（例：失敗したテストが2件・不安定なテストが1件あります）
-   - 3行目：claude.ai 版なら `詳しくは[ダッシュボード](<URL>)で`（URL をそのまま書くと、Slack ではリンクにならない）。HTML 版なら `詳しくは添付の HTML ファイルで（ダウンロードして、ブラウザで開いてください）`
+2. **添える文**（1通だけ。設定の `lang` の言語で書く）
+   - 1行目：`MagicPod 週次テストレポート（<プロジェクト名>・<M/D>〜<M/D>）`（en：`MagicPod Weekly Test Report (<プロジェクト名>, <Mon D> – <Mon D>)`。例 `Nov 22 – Nov 28`）
+   - 2行目：目立つ変化を1行（例：失敗したテストが2件・不安定なテストが1件あります。en の例：2 failed tests and 1 flaky test）
+   - 3行目：claude.ai 版なら `詳しくは[ダッシュボード](<URL>)で`（en：`See the [dashboard](<URL>) for details`。URL をそのまま書くと、Slack ではリンクにならない）。HTML 版なら `詳しくは添付の HTML ファイルで（ダウンロードして、ブラウザで開いてください）`（en：`See the attached HTML file for details (download it and open it in a browser)`）
 3. **HTML 版のとき**：`dashboard.html` も `summary.png` と同じ方法でアップロード（添付）する
    - 送る前に、`dashboard.html` が手順3で `run.sh` が書き出したものかを確かめる。ファイルの先頭に `weekly_build.js が下の DATA にデータを入れて` という目印の文があること。なければ送らず・渡さずに止まる
 
@@ -96,7 +96,8 @@ Slack より先に行う（リンクを開いたときに、今週の分が見�
 
 ## claude.ai 版のダッシュボードを新しく作る（Claude で使うときだけ。プロジェクトごとに1つ）
 新しく作って中身を書くので、何をどこに作るかを見せて、許可をもらってから行う。手順3の `dashboard_*.json` ができてから行う。
-1. **作る**：`Artifact` の quickstart（intent: other）で Dashboard の型の `type_url` を確かめ、`type_url`・`title`（`<プロジェクト名> テスト状況`）・`auto_open: "after_first_write"` で新しく作る。返ってきた URL を設定に残す
+- 言語：設定の `lang` が `en` のときは、下の `datasets.json` の代わりに `datasets_en.json`、`index.html` の代わりに `index_en.html` を使う（どちらも同じフォルダ。置き換え方は同じ）。手順3の `dashboard_*.json` も同じ `lang` で作ったものを上げる。あとから言語を変えるときは、ダッシュボードを作り直す
+1. **作る**：`Artifact` の quickstart（intent: other）で Dashboard の型の `type_url` を確かめ、`type_url`・`title`（`<プロジェクト名> テスト状況`。en は `<プロジェクト名> test status`）・`auto_open: "after_first_write"` で新しく作る。返ってきた URL を設定に残す
 2. **データを上げる**：手順3の `dashboard_summary.json`・`dashboard_tests.json`・`dashboard_daily.json`・`dashboard_health.json` を、その URL に asset として上げる（publish、asset=true）。返ってきた4つの `url`（`/_blob/...`）を控える
 3. **書く**：`ArtifactData` の batch で、`<このフォルダ>/scripts/dashboard_template/` から次を1回で書く（`set`）
    - `scripts/dashboard_template/datasets.json` の `dash/meta`・`datasets/projects`・`datasets/w_summary`・`w_tests`・`w_daily`・`w_health`（`_使い方` は書かない）。`__PROJECT__`＝プロジェクト名、`__ORG__`＝組織名、`__URL_SUMMARY__` などの4つ＝2で控えた url、`__NOW__`＝今の日時（UTC の ISO 形式）に置き換える
