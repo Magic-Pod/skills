@@ -175,7 +175,7 @@ MagicPod MCPサーバーを使って、作成済みのテストケースを10の
 
 テストケースごとに：
 
-1. `start_session` を呼び、セッションを始める。ブランチで直す場合は `branch_name` を付ける（デフォルトブランチなら付けない）。
+1. `start_session` を呼び、セッションを始める。ブランチで直す場合は `branch_name` を付ける（デフォルトブランチなら付けない）。2件目以降は `include_guidance: false` を渡す（使い方の説明・コマンド一覧・共有ステップの一覧を省ける）。
 2. `read_test_case` でステップの `ref` を確認する。
 3. 新しく使うコマンドは、先に `get_command_definition` で定義を確認する。
 4. `edit_steps` で修正する。UI要素名の変更は `edit_ui_elements` を使う（`ui_id` は `inspect_ui` などで取得する。変更すると新しい `ui_id` ができるので、古い `ui_id` を参照しているステップはすべて新しいものに置き換える）。
