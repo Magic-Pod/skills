@@ -45,6 +45,7 @@
    - 置き換えたテストが、置き換える前から毎回失敗しているものだけなら、実行しても置き換えの良し悪しは判断できない。通るテストがあればそれだけを実行し、残りは次の一括実行の結果で見てもらう。
    - 終わったら `manage_device`（`terminate`）でクラウド端末を止める。
 3. **残りのテスト** は、1件ずつ `start_session` → `read_test_case` → `edit_steps`（`operation: "replace"`）で、同じ範囲を共有ステップの呼び出しに置き換える。
+   - 同じ会話・同じプラットフォームで2回目以降の `start_session` には、`include_guidance: false` を渡す。使い方の説明・コマンドの一覧・共有ステップの一覧が省かれ、返り値が小さくなる。これらは1回目の返り値を使う。ただし、1回目は共有ステップを作る前に呼んでいるので、その一覧に新しい共有ステップは載っていない。新しい共有ステップのパラメータは、`create_shared_step` の返り値か `read_shared_step` で確かめる。
    - 共有ステップの呼び出しは、次の形で書く（`get_command_definition` には `shared_step` がないので、この形を使う。`start_session` の説明にも同じ形が載っている）。
      ```json
      {"command": "shared_step", "params": {"shared_step_number": 419351, "args": {}}}
@@ -55,7 +56,7 @@
 
 注意：
 
-- `start_session` の返り値は長い（MagicPod の使い方の説明とコマンドの一覧を毎回含み、1回で数万字）。読むだけなら `get_test_case_detail` を使い、`start_session` は変更するテストだけに使う。置き換えるテストが 10 件を超えるときは、区切りごとに進める。
+- `start_session` の返り値は、既定では長い（MagicPod の使い方の説明・コマンドの一覧・共有ステップの一覧を含む）。読むだけなら `get_test_case_detail` を使い、`start_session` は変更するテストだけに使う。2回目以降は `include_guidance: false` で呼ぶ（手順 3）。置き換えるテストが 10 件を超えるときは、区切りごとに進める。
 - 置き換えたあと、`get_shared_step` の `referencing_test_cases` で、置き換えたテストがすべて並んでいるかを確かめる。
 - 置き換えの途中で失敗したら、そこで止めて、どのテストまで置き換えたかを伝える。
 - 共有ステップから参照できるのは、共有の UI だけ。置き換える範囲が共有でない UI を使っていると保存できない。その場合は、無理に進めずユーザーに伝える。
