@@ -45,7 +45,7 @@
    - 置き換えたテストが、置き換える前から毎回失敗しているものだけなら、実行しても置き換えの良し悪しは判断できない。通るテストがあればそれだけを実行し、残りは次の一括実行の結果で見てもらう。
    - 終わったら `manage_device`（`terminate`）でクラウド端末を止める。
 3. **残りのテスト** は、1件ずつ `start_session` → `read_test_case` → `edit_steps`（`operation: "replace"`）で、同じ範囲を共有ステップの呼び出しに置き換える。
-   - 同じ会話・同じプラットフォームで2回目以降の `start_session` には、`include_guidance: false` を渡す。使い方の説明・コマンドの一覧・共有ステップの一覧が省かれ、返り値が小さくなる。これらは1回目の返り値を使う。
+   - 同じ会話・同じプラットフォームで2回目以降の `start_session` には、`include_guidance: false` を渡す。使い方の説明・コマンドの一覧・共有ステップの一覧が省かれ、返り値が小さくなる。これらは1回目の返り値を使う。ただし、1回目は共有ステップを作る前に呼んでいるので、その一覧に新しい共有ステップは載っていない。新しい共有ステップのパラメータは、`create_shared_step` の返り値か `read_shared_step` で確かめる。
    - 共有ステップの呼び出しは、次の形で書く（`get_command_definition` には `shared_step` がないので、この形を使う。`start_session` の説明にも同じ形が載っている）。
      ```json
      {"command": "shared_step", "params": {"shared_step_number": 419351, "args": {}}}
