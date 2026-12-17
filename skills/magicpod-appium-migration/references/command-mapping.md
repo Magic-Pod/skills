@@ -37,9 +37,11 @@
 
 | `test_start_mode` | 変換元の capabilities | MagicPodでの意味 |
 |---|---|---|
-| `with_clearing_app_info` | 指定なし（Appiumの既定。セッションごとにアプリのデータが消える） | プロセス再起動＋アプリのデータ初期化 |
+| `with_clearing_app_info` | 指定なし※（Appiumの既定。セッションごとにアプリのデータが消える） | プロセス再起動＋アプリのデータ初期化 |
 | `without_clearing_app_info` | `noReset: true`（前の状態を引き継ぐ前提なら `確認する`） | プロセス再起動 |
 | `app_reinstall` | `fullReset: true` | アプリの再インストール |
+
+※ iOS 実機だけは、指定なしでもアプリのデータが残る。テストが前の状態（ログイン済みなど）に頼っていなければ、そのまま `with_clearing_app_info` にする。頼っていれば `without_clearing_app_info` にする案を `確認する` で示す。
 
 - `app`・`deviceName`・`platformVersion` などはテスト設定で指定する
 - WebdriverIO は、既定では spec ファイル内のテストが1つのセッションを共有する。`wdio.conf.js` やフックに `reloadSession()` があるかを確かめる。なければ前のテストの状態を引き継いでいる可能性があるので `確認する`
@@ -116,7 +118,7 @@ iOS では、画面の外の要素がツリーから外れることがある。�
 | `implicitly_wait`、次の操作対象の待機 | `変換する` | （省略） | 自動で待つ |
 | 次の操作対象**ではない**ものを待つ（モーダルが消えるなど） | `変換する` | `wait_invisible` / `wait_not_exists` / `wait_visible` | 省くと切り替わる前の画面を読んで失敗する。`limit` は元の秒数 |
 | 文字が出る・変わるまで待つ（`text_to_be_present_in_element`、`textToBePresentInElement`、`waitUntil` で文字を見る） | `変換する` | `wait_equals_value` / `wait_contains_value` | `limit` は元の秒数 |
-| 属性の値が変わるまで待つ | `確認する` | `wait_fixed_time` | 属性の変化を待つコマンドはない |
+| 属性の値が変わるまで待つ | `変換する` | `wait_attribute` | `limit` は元の秒数 |
 | `time.sleep` / `driver.pause` | `変換する` | `wait_fixed_time` | 目的がわかれば条件の待機にする案を `確認する` で示す |
 
 ## アプリと端末の制御
