@@ -45,7 +45,8 @@
 
 - `app`・`deviceName`・`platformVersion` などはテスト設定で指定する
 - WebdriverIO は、既定では spec ファイル内のテストが1つのセッションを共有する。`wdio.conf.js` やフックに `reloadSession()` があるかを確かめる。なければ前のテストの状態を引き継いでいる可能性があるので `確認する`
-- `autoGrantPermissions` / `autoAcceptAlerts`：許可ダイアログが出るかを端末で確かめ、出る場合は `if_visible` の分岐で許可する案を `確認する` で示す
+- `autoGrantPermissions`（Android）：ステップは要らない（下の「権限ダイアログ」）
+- `autoAcceptAlerts`（iOS）：許可ダイアログが出るかを端末で確かめ、出る場合は `if_visible` の分岐で許可する案を `確認する` で示す
 - 権限ダイアログ：MagicPod は Android のテスト対象アプリの権限を初めから許可するので、ダイアログは出ない（iOS は許可しない）
   - 元のコードがダイアログで「許可」を押して先に進んでいるだけなら、そのステップは外し、報告書に書く
   - ダイアログが出ること・拒否したときの動きを確かめるのがテストの目的なら、テスト設定の「アプリ権限の自動許可」を「権限を自動許可しない」にする案を `確認する` で示す（[ヘルプ](https://support.magic-pod.com/hc/ja/articles/49398530208537)）
@@ -105,7 +106,8 @@ iOS では、画面の外の要素がツリーから外れることがある。�
 | 値を後で使う | `変換する` | `store_value_to_variable` | 実行ログで値が入ったことを確かめる |
 | 計算 | `変換する` | `arithmetic_operation` | |
 | 要素の大きさ・位置（`rect` / `size` / `location`）を操作の前後で比べる | `確認する` | 操作の前後で `store_attribute_to_variable`（Android は `bounds`）→ `assert_not_equals_variable` | 「変わった」ことは確かめられるが、大小や行き先までは見ない。変化後の状態まで見たいときは、操作の後に `assert_no_visual_diff` を足す案も示す（変化後の画面を期待値画像として承認しておける。端末ごとに期待値画像が要る。位置のずれは許容不一致率で調整する）。変数が空でも成功するので、実行ログで値を確かめる |
-| 日時を付けて毎回ちがう名前にする（`datetime.now().strftime(...)`、`time.time()`、`System.currentTimeMillis()`、`Date.now()`） | `確認する` | `store_current_second_based_unique_value_to_variable` → `${変数}` を名前に入れる | 値は年月日時分秒の14桁（例：`20261215191421`）。確かめられなくなること：値の形（桁数・書式） |
+| 日時を書式つきで名前などに入れる（`datetime.now().strftime(...)`、`SimpleDateFormat`、`DateTimeFormatter` など） | `変換する` | `date_calculation`（元のコードと同じ書式を指定）→ `${変数}` を名前に入れる | 書式の書き方は MagicPod の日付書式に置き換える |
+| 毎回ちがう値がほしいだけ（`time.time()`、`System.currentTimeMillis()`、`Date.now()`） | `確認する` | `store_current_second_based_unique_value_to_variable` → `${変数}` を名前に入れる | 値は年月日時分秒の14桁（例：`20261215191421`）。確かめられなくなること：値の形（桁数・書式） |
 | 正規表現の確認 | `変換する` | `store_value_to_variable` → `store_reg_exp_match_to_variable` → `assert_contains_variable` | 合わなければ変数は空。合えば必ず含まれる文字列で確認する |
 | 記録用のスクリーンショット | `変換する` | `take_screenshot`（省いてもよい） | |
 | 画像の比較 | `確認する` | `assert_no_visual_diff` | 人が基準画像を承認するまで比較されずに成功する |
@@ -193,7 +195,7 @@ iOS では、画面の外の要素がツリーから外れることがある。�
 
 | Appium | 理由 |
 |---|---|
-| `execute_script` の任意のJavaScript、`mobile: shell` | 任意のコードやコマンドを実行するステップがない |
+| `execute_script` の任意のJavaScript、`mobile: shell` | ページのJavaScriptや端末のコマンドを実行するステップがない。中身が計算や文字の処理だけなら、`run_type_script_code` で代わりにできる（コマンド一覧にあるときは `確認する` で示す） |
 | 通信の監視・モック | 通信に介入するコマンドがない |
 | ログ・性能値の取得と確認（`get_log("logcat")`、Java の `manage().logs().get("logcat")` など） | 対応するコマンドがない |
 

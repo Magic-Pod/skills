@@ -11,7 +11,7 @@ AppiumのテストをMagicPodのテストケースとして作り直す。
 | Appiumテストの種類 | 変換先 | 読むもの |
 |---|---|---|
 | スマホアプリ（ネイティブ／ハイブリッド） | モバイルアプリのプロジェクト | この SKILL.md と、下の参照ファイル |
-| モバイルWeb（スマホのブラウザで開くサイト） | A. ブラウザのプロジェクト（モバイルエミュレーション）／B. モバイルアプリのプロジェクト（端末のChrome、Androidのみ） | この SKILL.md に加えて、[references/web-common.md](references/web-common.md) と、変換先に応じて [A](references/web-browser-project.md) か [B](references/web-app-project.md) |
+| モバイルWeb（スマホのブラウザで開くサイト） | A. ブラウザのプロジェクト（モバイルエミュレーション）／B. モバイルアプリのプロジェクト（端末のブラウザ。AndroidはChrome、iOSはSafari） | この SKILL.md に加えて、[references/web-common.md](references/web-common.md) と、変換先に応じて [A](references/web-browser-project.md) か [B](references/web-app-project.md) |
 | PCブラウザ | 未対応 | — |
 
 ## 出力の言語
