@@ -26,6 +26,9 @@
 ## 手順5・6の読み替え
 
 - アプリ用の command-mapping.md の対応表と locator-mapping.md は使わない
+- このファイルの表にない操作（チェックボックス、ファイルのアップロード、マウスオーバー、ドラッグ＆ドロップなど）は、`start_session` の応答のコマンド一覧（Available commands）から探す
+- iframe への切り替え（`switch_to.frame` / `switchTo().frame()` / `switchFrame()`）と、元に戻す操作（`switch_to.default_content()` など）はステップにしない。`capture_ui` で iframe の中の要素も取り込まれ、そのまま操作・確認できる
+  - `<frameset>` で作られたページは取り込めない（`capture_ui` が「`<frameset/> tag is not supported`」になる）。その画面の操作は `変換しない` とし、ユーザーに伝える
 - 前のテストの状態を消すステップは不要
 - 開始方法は `test_start_mode` = `app_reinstall`（ブラウザの「プロセス再起動」）
 - `manage_device` はブラウザの起動になる。`test_settings_number` にモバイルエミュレーションの設定を指定する

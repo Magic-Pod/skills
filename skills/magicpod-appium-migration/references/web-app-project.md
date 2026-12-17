@@ -44,6 +44,7 @@
 | 文字・表示・存在の確認 | `変換する` | `assert_equals_value` / `assert_contains_value` / `assert_visible` / `assert_not_exists` など（iOS は `assert_visible` を使わない） | command-mapping.md の「確認が正しく働くかを確かめる」を行う |
 | URL の確認 | `確認する` | アドレスバー（`url_bar`）に `assert_equals_value` / `assert_contains_value` | `https://www.`、末尾の `/` は表示されないので、確かめられない（例：`example.com`）。Androidのみ、パスとクエリは確かめられる |
 | 新しいタブに移る（`switch_to.window`） | `変換する` | ステップは不要 | リンクを押すと新しいタブが前面になる |
+| iframe への切り替え（`switch_to.frame` など）と、元に戻す操作 | `変換する` | ステップは不要 | `enable_hybrid_app_scan` の取り込みに iframe の中の要素も入り、そのまま操作・確認できる（Android の Chrome で確認。iOS の Safari は未確認） |
 | タブを閉じて元に戻る | `変換する` | `tap_system_button`（`back`） | |
 | タブの数の確認 | `確認する` | 省く | 失われること：タブがちょうど何個か |
 | タイトルの確認 | `確認する` | ページ内の見出しなどの確認に代える | 失われること：`<title>` が正しいこと |
