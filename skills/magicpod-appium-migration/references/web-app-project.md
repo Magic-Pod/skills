@@ -60,9 +60,11 @@
 
 | 順 | コマンド | 指定 | 役割 |
 |---|---|---|---|
-| 1 | `launch_other_ios_app` | `app_file`=`{}`、`app_type`=`bundle_id`、`value`=`com.apple.mobilesafari`、`app_launch_mode`=`restart_process_and_clear_app_data` | ログインやカートの状態を消して起動する |
+| 1 | `launch_other_ios_app` | `app_file`=`{}`、`app_type`=`bundle_id`、`value`=`com.apple.mobilesafari`、`app_launch_mode`=`restart_process_and_clear_app_data`（実機では `restart_process`） | ログインやカートの状態を消して起動する（実機では消えない） |
 | 2 | `open_deep_link_ios` | `app_type`=`safari`、`uri`=開始のURL | サイトを開く |
 
+- 実機では、`bundle_id` で指定したアプリのデータを消せず、`restart_process_and_clear_app_data` はエラーになる。`restart_process` で起動すると前のテストの状態が残るので、ログアウトやカートを空にする操作を最初に足す案を `確認する` で示す
+- シミュレーターでも、データを消せないことがある。前のテストの状態が残っていないことを確かめる
 - 新しいタブのページのままになる現象は起きない
 
 ### Android と違う点

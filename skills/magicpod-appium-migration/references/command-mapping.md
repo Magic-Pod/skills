@@ -37,9 +37,11 @@
 
 | `test_start_mode` | 変換元の capabilities | MagicPodでの意味 |
 |---|---|---|
-| `with_clearing_app_info` | 指定なし（Appiumの既定。セッションごとにアプリのデータが消える） | プロセス再起動＋アプリのデータ初期化 |
+| `with_clearing_app_info` | 指定なし※（Appiumの既定。セッションごとにアプリのデータが消える） | プロセス再起動＋アプリのデータ初期化 |
 | `without_clearing_app_info` | `noReset: true`（前の状態を引き継ぐ前提なら `確認する`） | プロセス再起動 |
 | `app_reinstall` | `fullReset: true` | アプリの再インストール |
+
+※ iOS 実機だけは、指定なしでもアプリのデータが残る。テストが前の状態（ログイン済みなど）に頼っていなければ、そのまま `with_clearing_app_info` にする。頼っていれば `without_clearing_app_info` にする案を `確認する` で示す。
 
 - `app`・`deviceName`・`platformVersion` などはテスト設定で指定する
 - WebdriverIO は、既定では spec ファイル内のテストが1つのセッションを共有する。`wdio.conf.js` やフックに `reloadSession()` があるかを確かめる。なければ前のテストの状態を引き継いでいる可能性があるので `確認する`
