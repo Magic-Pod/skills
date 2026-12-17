@@ -118,7 +118,7 @@ iOS では、画面の外の要素がツリーから外れることがある。�
 | `implicitly_wait`、次の操作対象の待機 | `変換する` | （省略） | 自動で待つ |
 | 次の操作対象**ではない**ものを待つ（モーダルが消えるなど） | `変換する` | `wait_invisible` / `wait_not_exists` / `wait_visible` | 省くと切り替わる前の画面を読んで失敗する。`limit` は元の秒数 |
 | 文字が出る・変わるまで待つ（`text_to_be_present_in_element`、`textToBePresentInElement`、`waitUntil` で文字を見る） | `変換する` | `wait_equals_value` / `wait_contains_value` | `limit` は元の秒数 |
-| 属性の値が変わるまで待つ | `確認する` | `wait_fixed_time` | 属性の変化を待つコマンドはない |
+| 属性の値が変わるまで待つ | `変換する` | `wait_attribute` | `limit` は元の秒数 |
 | `time.sleep` / `driver.pause` | `変換する` | `wait_fixed_time` | 目的がわかれば条件の待機にする案を `確認する` で示す |
 
 ## アプリと端末の制御
