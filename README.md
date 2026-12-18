@@ -23,6 +23,7 @@ The skills describe how to create, review, and maintain tests in MagicPod. AI ag
 | `magicpod-failure-investigation` | Finds out why tests failed in a batch run and sorts each failure into app bug, spec change, Flaky, or environment, with evidence. |
 | `magicpod-flaky-test-fix` | Finds tests that sometimes pass and sometimes fail in your run history, finds the cause, and suggests fixes. If you agree, it fixes them in a branch and checks they are stable |
 | `magicpod-test-speedup` | Reads the run logs to find the steps that take the most time, and suggests changes in a table, using the command names from the MagicPod command list. If you agree, it applies the changes and checks how much time they save |
+| `magicpod-trial` | Guides your MagicPod free trial, from preparation before it starts to the summary for your internal report. It fits the advice to browser or mobile apps, suggests checks that help you evaluate MagicPod, and points out checks you may have missed. Notes are kept in `MAGICPOD_TRIAL.md` for your team. Works without the MCP Server before the trial starts |
 | `magicpod-health-score` | Checks your project's health score and suggests what to do, in order of priority, to reach green or stay green. For new projects, it also plans the first 3 months |
 | `magicpod-to-redmine` | Files the failed tests in a batch run as Redmine issues. If an open issue for the same test already exists, it adds a note instead of creating a new one. For Redmine setup and settings, see [docs/magicpod-to-redmine.md](docs/magicpod-to-redmine.md) (Japanese) |
 | `magicpod-batch-run-excel` | Puts the results of a batch run into one Excel file and PDF: a list of all test cases, and for each test case the steps as run, screenshots, and errors. It gets the data from the MagicPod MCP Server, or reads the test report PDFs exported from the MagicPod screen (an Enterprise plan feature, needs Python 3). It can also make a report every day for new batch runs (Mac only) |
@@ -130,6 +131,7 @@ This repository does not accept issues. For questions or requests, please use th
 | `magicpod-failure-investigation` | 一括実行で失敗したテストの原因を調べ、アプリの不具合・仕様変更・Flaky・環境などに根拠つきで分類します |
 | `magicpod-flaky-test-fix` | 実行履歴から、成功したり失敗したりする不安定なテストを見つけ、原因と直し方を示します。了承すればブランチ上で直し、安定したかを確かめます |
 | `magicpod-test-speedup` | 実行ログから時間がかかっているステップと原因を見つけ、MagicPod のコマンド一覧の名前で改善案を表にまとめます。了承すれば修正を適用し、どれだけ短くなったかを確かめます |
+| `magicpod-trial` | MagicPod の無料トライアルを、始める前の準備から社内報告用のまとめまで案内します。ブラウザ・モバイルアプリに合わせて、評価に役立つ確認を提案し、抜けていそうな確認を知らせます。メモはチームで共有できる `MAGICPOD_TRIAL.md` に残します。トライアル前は MCP Server がなくても使えます |
 | `magicpod-health-score` | プロジェクトのヘルススコアを確認し、グリーンに上げる・保つための改善策を優先順位つきで提案します。導入したばかりなら、最初の3か月の進め方も設計します |
 | `magicpod-to-redmine` | 一括実行で失敗したテストを Redmine のチケットとして起票します。同じテストの未完了チケットがあれば、新しく作らずに注記として追記します。Redmine 側の準備や設定は [docs/magicpod-to-redmine.md](docs/magicpod-to-redmine.md) を参照してください |
 | `magicpod-batch-run-excel` | 一括実行の結果を、全テストケースの一覧と、テストケースごとの実行した手順・画面キャプチャ・エラーにして、1つの Excel と PDF にまとめます。データは MagicPod MCP Server から取るか、MagicPod の画面から出力したテストレポートの PDF（エンタープライズプランの機能。Python 3 が必要）から読みます。新しい一括実行を毎日レポートにすることもできます（Mac のみ） |
