@@ -45,7 +45,7 @@ MagicPod の無料トライアルを、ヘルプセンターの「MagicPodトラ
 
 ### 1. 記録を読む
 
-- 今の作業フォルダ（Git リポジトリなら、その一番上のフォルダ）に `MAGICPOD_TRIAL.md` があれば読む。`AGENTS.md` や `CLAUDE.md` に別の場所が書かれていれば、そこを読む。それ以外の下の階層までは探さない。
+- 今の作業フォルダ（Git リポジトリなら、その一番上のフォルダ）に `MAGICPOD_TRIAL.md` があれば読む。`AGENTS.md` や `CLAUDE.md` に別の場所が書かれていれば、そこを読む。見つからなければ、`MAGICPOD_CONVENTIONS.md` があるフォルダと `magicpod/` も見る。それ以外の下の階層までは探さない。
 - あれば、そこに書かれた目的・プラットフォーム・予定・進み具合から続ける。**記録にあることは聞き直さない。** 節は英語の目印（`<!-- section: progress -->` など）で探す。
 - 記録のファイルの形と書き方は `references/trial-record.md`。
 
@@ -69,7 +69,7 @@ MagicPod の無料トライアルを、ヘルプセンターの「MagicPodトラ
 - 組織名・プロジェクト名、または MagicPod の URL（`https://app.magicpod.com/{組織名}/{プロジェクト名}/...`）が示されていれば、それを使う。示されていなければ `list_organizations` → `list_projects` で候補を出し、どれを見るか聞く。候補は `表示名（名前）` とプラットフォーム（ブラウザ／モバイル）で並べる。
 - 次を読み、`references/trial-schedule.md` の「進み具合の見分け方」で段階を判断する。
   1. `list_test_cases`（`depth: null`）：テストケースの数、`step_count`、`created_at`、`updated_at`。
-  2. `list_batch_runs`（直近50件）：一括実行があるか、毎日走っているか（`execution_method` が `scheduled_run` か `command_line`）、成功しているか、開始・終了の時刻。
+  2. `list_batch_runs`（直近50件）：一括実行があるか、毎日走っているか（`execution_method` が `scheduled_run` か `command_line`。`gui`（画面から手動）と `mcp`（AI から）は毎日の実行に数えない）、成功しているか、開始・終了の時刻。
   3. 必要なときだけ：`list_test_settings`（一括実行の設定があるか）、`list_batch_run_test_runs`（どのテストが入っているか）。
 - 記録と MagicPod の状態が食い違っていたら（例：記録では毎日実行を設定済みなのに一括実行がない）、直さずに伝えて確認する。
 
@@ -118,7 +118,7 @@ MagicPod の無料トライアルを、ヘルプセンターの「MagicPodトラ
 - 判断はユーザーのチームが行う。スキルは「導入すべき」とは書かない。
 - 時間が足りなかった項目は、延長を相談できることをガイドのとおり伝える（サポートへの問い合わせ）。
 
-導入が決まったら、`references/summary-template.md` の「引き継ぎ」で、そのまま使うテスト・未解決の課題・決まった運用ルールを分けて記録し、次を案内する。
+導入が決まったら、`references/summary-template.md` の「引き継ぎ」で、そのまま使うテスト・未解決の課題・決まった運用ルール・片付けるテストを分けて記録し、次を案内する。
 
 - 3か月の進め方とヘルススコアの目標は、ヘルススコアのスキル（`magicpod-health-score`）で作れる。`MAGICPOD_TRIAL.md` を読むので、トライアルで分かったことは聞き直されない。
 - 決まった命名・ラベルなどのルールは、テストスイート整理のスキル（`magicpod-test-organization`）で `MAGICPOD_CONVENTIONS.md` に移せる。このスキルは `MAGICPOD_CONVENTIONS.md` を書かない。

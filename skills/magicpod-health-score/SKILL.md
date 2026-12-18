@@ -32,7 +32,7 @@ license: MIT
 
 ### 1. 対象のプロジェクトを決める
 
-- 今の作業フォルダ（Git リポジトリなら、その一番上のフォルダ）に `MAGICPOD_TRIAL.md`（トライアルガイドのスキル `magicpod-trial` が書く記録）があれば、`schedule`・`decisions`・`summary` の節を読む。`AGENTS.md` や `CLAUDE.md` に別の場所が書かれていれば、そこを読む。節は英語の目印（`<!-- section: summary -->` など）で探す。組織名・プロジェクト名が書かれていれば、それを使う。
+- 今の作業フォルダ（Git リポジトリなら、その一番上のフォルダ）に `MAGICPOD_TRIAL.md`（トライアルガイドのスキル `magicpod-trial` が書く記録）があれば、`schedule`・`decisions`・`summary` の節を読む。`AGENTS.md` や `CLAUDE.md` に別の場所が書かれていれば、そこを読む。見つからなければ、`MAGICPOD_CONVENTIONS.md` があるフォルダと `magicpod/` も見る。節は英語の目印（`<!-- section: summary -->` など）で探す。組織名・プロジェクト名が書かれていても、使うのはユーザーが示していないときだけ（ユーザーの指定が優先）。「未定」やひな形のままの値は使わない。
 
 - ユーザーが組織名・プロジェクト名、または MagicPod の URL（`https://app.magicpod.com/{組織名}/{プロジェクト名}/...`）を示していれば、それを使う。組織名が分かっていれば `list_organizations` は呼ばない。
 - 示していなければ `list_organizations` → `list_projects` で候補を出し、どれを見るか聞く。候補は `表示名（名前）` とプラットフォーム（ブラウザ／モバイル）を並べ、「複数」「全部」でもよいと添える。候補が1つならそれを使ってよい。
