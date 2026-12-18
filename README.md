@@ -34,6 +34,8 @@ The skills describe how to create, review, and maintain tests in MagicPod. AI ag
 - A MagicPod account
 - MagicPod MCP Server set up
 
+Planning a MagicPod free trial? `magicpod-trial` works without a MagicPod account or the MCP Server before the trial starts, so you can install it and prepare for the trial first. Connect the MCP Server once the trial starts.
+
 References:
 
 - [MagicPod MCP Server](https://support.magic-pod.com/hc/en-us/articles/46186888063769)
@@ -141,6 +143,8 @@ This repository does not accept issues. For questions or requests, please use th
 
 - MagicPod のアカウント
 - MagicPod MCP Server のセットアップ
+
+MagicPod の無料トライアルを検討中なら、`magicpod-trial` はトライアル前でも、MagicPod のアカウントや MCP Server なしで使えます。先にインストールしてトライアルの準備を進め、トライアルが始まったら MCP Server をつないでください。
 
 参考：
 
