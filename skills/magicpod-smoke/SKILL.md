@@ -176,6 +176,7 @@ https://support.magic-pod.com/hc/articles/62605396709273
 8. **動作確認**：書き足した部分は `start_ref` を付けて途中から実行し、1本できたら**最初から通しで**実行する（起動モードの問題は通しで実行しないと分からない）。
    - 結果は `execute_partial_steps` の戻り値だけで判断せず、`get_test_run`（`result`）のステータスも見る（画像差分チェックの「要確認」は、戻り値では「succeeded」になることがある。`get_test_run` では `unresolved` になる）。
    - 失敗したら `get_test_run`（`result`、`log_search`）で原因を見て直す。同じ修正を3回試してだめなら、そこで止めてユーザーに相談する。
+   - 通しの実行が通ったら、`edit_steps`（`operation: save_history`）を1回呼び、`history_message` に何のテストを作ったかを書く（1行目がタイトル。例：「スモークテストを作成：ログインしてトップ画面が表示されることを確かめる」）。編集は自動で保存されるが、履歴には「Edited by MCP server」としか残らないため。編集のたびには呼ばない（`edit_steps` の `operation` に `save_history` がない古い MCP サーバーでは飛ばし、報告で、MCP サーバーを最新版に更新すれば変更の理由を履歴に残せることをユーザーに伝える）。
 9. **後片付け**：1本できるごとに `manage_device`（`terminate`）で端末を止めてから、次のテストに進む（クラウド端末の場合）。
 10. **最後の確認**：全部できたら、`list_test_cases` で、作ったテストケース全部に説明が付いているかを確かめる。
 

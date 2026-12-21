@@ -153,6 +153,7 @@ command-mapping.md を使って、各操作を `変換する` / `確認する` /
 - データパターンがあるテストケースは、作成中は `data_indexes` で1行だけを使い、最後に全行を通す
 - 共有ステップは、承認を得たものだけを、テストケースの中に直接作って実機で通してから `create_shared_step` で切り出す（shared-steps-and-variables.md の「作り方」）
 - 最後に、テストケース全体を最初から実行して通ることを確かめる。次のセッションに移る前に、`manage_device`（action=`terminate`）で端末を終了する
+- 通しの実行が通ったら、`edit_steps`（operation=`save_history`）を1回呼び、`history_message` に変換したことと変換元を書く（1行目がタイトル。例：「Playwright から変換（対応元: tests/login.spec.ts › ログインできる）」。2行目以降に、元のコードと変えた点があれば短く）。編集は自動で保存されるが、履歴には「Edited by MCP server」としか残らないため。編集のたびには呼ばない（`edit_steps` の `operation` に `save_history` がない古い MCP サーバーでは飛ばし、報告で、MCP サーバーを最新版に更新すれば変更の理由を履歴に残せることをユーザーに伝える）
 
 件数が多いとき（目安：10件以上）は、**進捗メモのファイル**を作り、作業のたびに更新する（共有UIと要素のID、共有ステップの番号、テスト設定の番号、ユーザーと決めたこと、終わったテストケース）。会話の文脈が要約された後も、これを読めば続けられる。サブエージェントを使う場合は [references/subagents.md](references/subagents.md) に従う。
 
